@@ -39,7 +39,8 @@ export function IgniteRing({ fill, ease }: { fill: number; ease: number }) {
     const start = performance.now()
     let frame = 0
     const draw = (now: number) => {
-      const t = (now - start) / 1000
+      // The first frame can be stamped a moment before the start: never before zero.
+      const t = Math.max(0, (now - start) / 1000)
       const p = Math.min(1, Math.pow(Math.min(1, t / fill), ease))
       // It breathes, a little, and more once the ring is whole.
       const breath = 1 + (0.06 + 0.12 * p) * Math.sin(t * Math.PI * 2 * (0.9 + 1.8 * p))

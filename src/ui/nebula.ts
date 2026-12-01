@@ -41,7 +41,8 @@ export function nebula(from: { x: number; y: number }, swell = 0.75, clear = 1.1
   const start = performance.now()
   const total = swell + clear
   const draw = (now: number) => {
-    const t = (now - start) / 1000
+    // The first frame can be stamped a moment before the start: never before zero, or a radius turns negative and the light stops.
+    const t = Math.max(0, (now - start) / 1000)
     if (t >= total) { canvas.remove(); return }
     // Whole while it swells, then thinning.
     const present = t < swell ? 1 : Math.pow(1 - (t - swell) / clear, 1.7)
