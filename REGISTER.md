@@ -137,6 +137,8 @@ A feature is only "Working" when its user journey has actually been run. An inte
 | ID | Feature | Status | Tested | Missing / limits | Depends on |
 | --- | --- | --- | --- | --- | --- |
 | F-99 | Level-up animation in the Skill Tree: energy gathers in the node just completed, builds, fires a thick Aura beam along the tree's own line to the landing it opens (lighter beams to other landings it opens), bursts there with fireworks and light across nearby nodes, and leaves a glow for about nine seconds. With sound when sounds are on. Plays once, the next time the tree is opened after a skill is mastered; "Replay the level-up" on any mastered skill | Working (local) | In headless Chrome at phone and desktop size, dark and light: each phase looked at frame by frame; steady 60 frames a second; started from a real logged best through the unlock card; taps pass through it; removed when done; reduced-motion setting gives the glow only (T-13) | Not seen on a real phone (speed on older phones unknown). The sound was not listened to: a headless browser has no speakers. Skills that arrive from a coach's assessment do not queue a level-up yet (only bests the athlete logs or claims) | – |
+| F-199 | **Try it now** (2026-12-02, your request). A skill in the tree opens with *Try it now* first (*Log an attempt* stays beside it). The movement fills the screen: a hold is done against a clock (*Start the clock*, *Stop*; or *Enter a time instead*), a set is counted; then *It met the standard* and *Record*. **Reaching the skill's mark**: the character activates, the unlock moment follows, and back on the tree the level-up plays (it now waits behind the unlock moment instead of playing unseen under it). **Short of it**: said plainly, kept if it is a new best, and *Try again*. A skill already mastered can be tried again and replays its level-up. What is recorded is the same self-reported evidence as *Log an attempt*; nothing about ratings changes | Working (local) | A hold timed short of the mark, tried again and reached, the unlock moment, the level-up after it, the skill mastered as self-reported; a counted skill; a mastered skill again; the cross back to the skill; an unknown skill (18 checks, T-48) | Not published. No database step. Recording is the athlete's word, as before: the clock does not check that the position was held | F-99 |
+| F-200 | **The skill tree no longer freezes** (2026-12-02, your report: it would not scroll until the page was loaded again, usually after tapping or achieving something). Cause: two sheets open at once (a skill, and *Log an attempt* over it) each remembered how to let the page scroll again; when something changed under both, each remembered the other's lock and the page stayed locked after both closed. Now the page's lock is counted in one place (`src/ui/scrollLock.ts`): locked by the first sheet, released by the last, whatever the order. It affected every screen with a sheet over a sheet, not only the tree | Working (local) | Reproduced on the earlier code (logged from a skill, closed both: the page stayed locked), then the same steps scroll; scrolls after a level-up too (T-48); 3 unit tests | Not published | – |
 
 ### Visual content: characters, muscles, Aura, animations, video (added 2026-11-17)
 
@@ -423,6 +425,7 @@ Reference: [VISUALS.md](VISUALS.md) §11 to §13. Theme data: `src/theme/`. "Pro
 
 | ID | What was tested | Result | Environment | Limits |
 | --- | --- | --- | --- | --- |
+| T-48 | **Try it now, and the tree that would not scroll** (2026-12-02): 18 checks at phone size; the freeze reproduced on the earlier sheet code first (`lock: hidden`, no scroll), gone after; 1,129 tests | Pass | Chrome on a Mac, phone size, the sample world | Not on a real phone |
 | T-47 | **Published 2026-12-01, on your word, after 0017 was confirmed on the live project, and checked on https://aurathletics.nl** (sample world and signed out, phone size, nothing written to the live project): an exercise named and set to seconds, then Complete; the invite link's switch closed and opened, the short link back; Handstand Practice opens with *Warm-up: body and wrists*, Complete; and the standing checks (14 + 7 + 8, three times). Found there and fixed in a second publish: the ignite light could stop on its first frame (a frame stamped a moment before its start gave a negative radius) | Pass | The live site, Chrome on a Mac | Not done: a real account through the new switch; a phone |
 | T-46 | **Close and open a course link** (2026-11-27): 8 checks at phone size, coach and student; 1,126 tests; `db:check` 291 (0017: 6) | Pass | Chrome on a Mac, phone size | The live database does not have 0017 yet |
 | T-45 | **Complete, and the handstand warm-up** (2026-11-27): 10 checks at phone size as coach and student; 1,125 tests; `db:check` 284 (0016: 1) | Pass | Chrome on a Mac, phone size | The live database does not have 0016 yet |
@@ -497,6 +500,11 @@ Reference: [VISUALS.md](VISUALS.md) §11 to §13. Theme data: `src/theme/`. "Pro
 | Data protection | Any real athletes | Privacy notice, deletion and export, consent for under-18s in classes |
 
 ## F · Change log
+
+**2026-12-02 · Try it now, and the tree scrolls again**
+
+- Your request: a skill can be attempted in real time from the tree, and reaching it plays the achievement (F-199).
+- Your report: the tree sometimes froze. Found and fixed: two sheets open at once could leave the page locked (F-200). Not published. No database step.
 
 **2026-12-01 · Published: Complete, the handstand warm-up, the link switch**
 

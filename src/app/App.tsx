@@ -22,6 +22,7 @@ import { GroupPage } from '@/features/assess/Group'
 import { CloudJoin, HandInImport, JoinInvite } from '@/features/assess/Join'
 import { CourseJoin } from '@/features/assess/CourseJoin'
 const Joined = lazy(() => import('@/features/journey/Joined'))
+const TryOut = lazy(() => import('@/features/tree/TryOut'))
 import { Splash } from '@/features/account/Account'
 import { arrived, useCloud } from '@/data/cloud'
 import { readLink } from '@/features/assess/links'
@@ -154,6 +155,7 @@ export function App() {
         <Route path="/welcome" element={meId && !needsProfile ? <AfterWelcome /> : <Onboarding />} />
         <Route element={<RequireAthlete />}>
           <Route path="/workout" element={<WorkoutPlayer />} />
+          <Route path="/try/:skillId" element={<Suspense fallback={null}><TryOut /></Suspense>} />
           <Route path="/personalize" element={<Suspense fallback={null}><Personalize /></Suspense>} />
           <Route path="/assess/:sessionId" element={<AssessHub />} />
           <Route path="/assess/:sessionId/station/:station" element={<StationRunner />} />

@@ -6,6 +6,7 @@ import type { DisciplineId, EvidenceTier } from '@/domain/types'
 import { TIER_LABEL } from '@/domain/scoring/config'
 import type { RatingStatus } from '@/domain/scoring/mastery'
 import { cx, dvar } from '@/lib/format'
+import { lockScroll } from './scrollLock'
 
 export function Eyebrow({ children, className, style }: { children: ReactNode; className?: string; style?: CSSProperties }) {
   return (
@@ -219,13 +220,10 @@ export function Sheet({ open, onClose, title, eyebrow, children, wide }: { open:
     if (!open) return
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
     document.addEventListener('keydown', onKey)
-    const prev = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
-    return () => {
-      document.removeEventListener('keydown', onKey)
-      document.body.style.overflow = prev
-    }
+    return () => document.removeEventListener('keydown', onKey)
   }, [open, onClose])
+  // Apart from the key above, so a new `onClose` on every render does not let go of the page and take it again.
+  useEffect(() => (open ? lockScroll() : undefined), [open])
 
   return createPortal(
     <AnimatePresence>

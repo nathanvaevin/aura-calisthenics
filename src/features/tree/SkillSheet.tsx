@@ -121,8 +121,12 @@ export function SkillSheet({ skillId, onClose, onOpenSkill }: { skillId: string 
           )}
         </div>
 
-        <div className="mt-3 grid grid-cols-2 gap-2.5">
-          <button className="btn btn-primary" onClick={() => setLogOpen(true)}>{mastered && !status.implied ? 'Log a new best' : 'Log an attempt'}</button>
+        {/* Do it now, against the clock or by its count; reaching the mark plays the level-up. */}
+        <button className="btn btn-primary btn-lg mt-3 w-full" data-try-now onClick={() => { onClose(); navigate(`/try/${skill.id}`) }}>
+          <Play size={15} fill="currentColor" /> {mastered && !status.implied ? 'Try it again' : 'Try it now'}
+        </button>
+        <div className="mt-2.5 grid grid-cols-2 gap-2.5">
+          <button className="btn btn-outline" onClick={() => setLogOpen(true)}>{mastered && !status.implied ? 'Log a new best' : 'Log an attempt'}</button>
           <button className={cx('btn', isGoal ? 'btn-quiet' : 'btn-outline')} onClick={() => toggleGoal(skill.id)}>
             <Target size={15} />{isGoal ? 'Goal set' : 'Set as goal'}
           </button>
@@ -138,7 +142,7 @@ export function SkillSheet({ skillId, onClose, onOpenSkill }: { skillId: string 
               }
             }}
           >
-            <Play size={14} fill="currentColor" /> Train toward this now
+            Train toward this now
           </button>
         )}
 

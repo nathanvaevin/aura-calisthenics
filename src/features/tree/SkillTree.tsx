@@ -299,15 +299,17 @@ export function SkillTree() {
   // A skill mastered since the tree was last open plays its level-up here, once.
   const waiting = useStore((s) => (s.ascents ?? []).find((id) => skillById[id]))
   const takeAscent = useStore((s) => s.takeAscent)
+  // While the unlock moment covers the screen the level-up waits behind it, so it is seen.
+  const celebrating = useStore((s) => s.celebrations.length > 0)
   const [playing, setPlaying] = useState<string | null>(null)
   useEffect(() => {
-    if (!waiting || playing || open || ratingOpen) return
+    if (!waiting || playing || open || ratingOpen || celebrating) return
     const d = skillById[waiting].discipline
     if (d !== discipline) return setDiscipline(d)
     // Taken off the list as it starts: leaving the page mid-way must not make it loop.
     takeAscent(waiting)
     setPlaying(waiting)
-  }, [waiting, playing, open, ratingOpen, discipline, takeAscent])
+  }, [waiting, playing, open, ratingOpen, celebrating, discipline, takeAscent])
 
   const openSkill = (id: string) => {
     const s = skillById[id]

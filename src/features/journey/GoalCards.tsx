@@ -10,6 +10,7 @@ import { DisciplineDot } from '@/ui/primitives'
 import { useStore } from '@/data/store'
 import { tick } from '@/lib/sound'
 import { cx, dvar } from '@/lib/format'
+import { lockScroll } from '@/ui/scrollLock'
 
 interface Box { left: number; top: number; width: number; height: number }
 
@@ -170,9 +171,8 @@ function Turned({ id, from, on, order, full, official, back, onAnswer, onClosed 
   useEffect(() => {
     const key = (e: KeyboardEvent) => { if (e.key === 'Escape') closer.current() }
     document.addEventListener('keydown', key)
-    const was = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
-    return () => { document.removeEventListener('keydown', key); document.body.style.overflow = was }
+    const release = lockScroll()
+    return () => { document.removeEventListener('keydown', key); release() }
   }, [])
 
   // The words and the answers lie over the stage; the athlete is kept in what they leave.
