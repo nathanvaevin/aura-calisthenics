@@ -133,7 +133,7 @@ export function SkillSheet({ skillId, onClose, onOpenSkill }: { skillId: string 
         </div>
         {!mastered && (
           <button
-            className="btn btn-outline mt-2.5 w-full"
+            className="btn btn-outline orbit mt-2.5 w-full" data-train-toward
             onClick={() => {
               const w = buildGoalWorkout(skill.id, me.evidence, me.statuses)
               if (w) {

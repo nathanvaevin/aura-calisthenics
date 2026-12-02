@@ -688,6 +688,36 @@
     opacity: 0.85;
     animation: aura-call-turn 2.4s linear infinite, aura-call-glow 1.8s ease-in-out infinite;
   }
+  /* A thin light going round a button's own border, in the theme's colour, fading behind it (the owner's request, 2026-12-02).
+     Quieter than .aura-call: for something offered, not the next thing to do. It lies on the border itself and adds no size. */
+  .orbit {
+    position: relative;
+  }
+  .orbit::before {
+    content: '';
+    position: absolute;
+    inset: -1px;
+    padding: 1.5px;
+    border-radius: inherit;
+    pointer-events: none;
+    /* A tail that fades in, and a head a touch towards the text colour, so it reads on a dark page and on paper. */
+    background: conic-gradient(
+      from var(--call-angle),
+      transparent 0deg 190deg,
+      color-mix(in oklab, var(--accent) 28%, transparent) 250deg,
+      var(--accent) 325deg,
+      color-mix(in oklab, var(--accent) 72%, var(--text)) 352deg,
+      transparent 360deg
+    );
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+    animation: aura-call-turn 3.4s linear infinite;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .orbit::before { animation: none; }
+  }
+
   /* Loose, as on a phone's home screen: each a little out of step with the next. `rotate` is its own property, so a week being carried keeps its place. */
   .week-loose {
     animation: week-loose 0.26s ease-in-out infinite alternate;
