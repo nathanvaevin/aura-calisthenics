@@ -56,6 +56,8 @@ export interface Settings {
   personalizeOpened?: boolean
   /** Larger text and controls on this device. Unset: the standard size. It is about the screen and the eyes in front of it, so it is not part of a theme and does not follow the account. */
   size?: 'large'
+  /** Seconds to get into position before a clock starts (trying a skill). Unset: `START_DELAY`. On this device. */
+  startDelay?: number
 }
 
 /**

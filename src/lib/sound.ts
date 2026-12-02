@@ -31,6 +31,12 @@ function tones(freqs: number[], gap: number, peak: number, tail: number) {
 /** A short rising chord for an unlocked skill. Higher bands add notes. */
 export const chime = (level = 0) => tones([523.25, 659.25, 783.99, 1046.5, 1318.5].slice(0, 2 + Math.min(3, level)), 0.11, 0.07, 1.5)
 
+/** One low beat for each second of a countdown; the clock starting is `tick`. */
+export const beat = () => tones([587.3], 0, 0.05, 0.16)
+
+/** A dial passing onto its next value: barely there. */
+export const notch = () => tones([1320], 0, 0.02, 0.05)
+
 /** Two soft ticks when a rest period ends. */
 export const tick = () => tones([880, 1174.7], 0.14, 0.05, 0.25)
 
