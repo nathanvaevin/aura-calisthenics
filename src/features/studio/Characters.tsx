@@ -5,6 +5,7 @@ import { useStore } from '@/data/store'
 import { Eyebrow, Segmented } from '@/ui/primitives'
 import { performerOf, type Look } from '@/theme/cast'
 import { THEMES, UNIVERSES, UNIVERSE_IDS, type ThemeId, type UniverseId } from '@/theme/themes'
+import { universeOn } from '@/theme/personal'
 import type { PerformerSpec } from '@/visual/player'
 import { STYLES } from '@/visual/styles'
 import { PLAIN, isDefaultScene, isSceneReleased, scenesOn, type StageKey } from '@/visual/scenes'
@@ -19,7 +20,7 @@ const STATES = [
 ]
 
 /** The stages a universe has: Goku has two, the storm and the paper. */
-const STAGES: Record<UniverseId, StageKey[]> = { aura: ['aura'], power: ['power', 'power-light'], iron: ['iron'] }
+const STAGES: Record<UniverseId, StageKey[]> = { aura: ['aura'], power: ['power', 'power-light'], iron: ['iron'], winter: ['winter'] }
 const STAGE_THEME: Partial<Record<StageKey, ThemeId>> = { 'power-light': 'power-light' }
 
 function triptych(character: CharacterId, universe: UniverseId, theme: string, finish: number, place: { id: string; stage: StageKey } | null): PerformerSpec[] {
@@ -57,7 +58,7 @@ export function Characters() {
       <div className="mb-4 flex flex-wrap items-center gap-2">
         {UNIVERSE_IDS.map((id) => (
           <button key={id} className="chip" data-on={universe === id} onClick={() => { setUniverse(id); setFinish(0); setPlace(null) }}>
-            {UNIVERSES[id].name}{id !== 'aura' && <span className="ml-1 opacity-60">· {released[id] !== false ? 'athletes have it' : 'only you'}</span>}
+            {UNIVERSES[id].name}{id !== 'aura' && <span className="ml-1 opacity-60">· {universeOn(id, released) ? 'athletes have it' : 'only you'}</span>}
           </button>
         ))}
       </div>
@@ -66,12 +67,12 @@ export function Characters() {
           <span className="text-[14px]">
             Show {u.name} to athletes
             <span className="mt-0.5 block max-w-xl text-[12.5px] leading-relaxed text-ink-3">
-              {released[universe] !== false
+              {universeOn(universe, released)
                 ? 'Athletes can choose this theme. Its character performs their demonstrations and stands on their profile.'
                 : 'Only you can open this theme. Athletes see it listed as in preparation, and have the original Aura until you switch this on again.'}
             </span>
           </span>
-          <Toggle on={released[universe] !== false} onChange={(on) => setAuraSettings({ universes: { ...released, [universe]: on } })} label={`Show ${u.name} to athletes`} />
+          <Toggle on={universeOn(universe, released)} onChange={(on) => setAuraSettings({ universes: { ...released, [universe]: on } })} label={`Show ${u.name} to athletes`} />
         </div>
       )}
       <div className="flex flex-wrap items-center justify-between gap-3">

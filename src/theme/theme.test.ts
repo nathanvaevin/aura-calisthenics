@@ -7,7 +7,7 @@ import { build, project } from '@/data/cloud/mappers'
 import { themeById } from '@/visual/aura/themes'
 import { STYLES, styleOf } from '@/visual/styles'
 import { performerOf, standardLook } from './cast'
-import { completion, formsFor, isReleased, isUnlocked, nextForm, personalOf, unlockText, wearing, type Personal, type Standing } from './personal'
+import { STARTS_OFF, completion, formsFor, isReleased, isUnlocked, nextForm, personalOf, unlockText, wearing, type Personal, type Standing } from './personal'
 import { STANDARD_THEME, THEME_IDS, THEMES, UNIVERSE_IDS, UNIVERSES, posterOf } from './themes'
 import { TONES, toneAttr, toneOf, tonesOf } from './tones'
 import { VOICE_KEYS, linesOf, say } from './voice'
@@ -29,7 +29,7 @@ describe('the colour of a theme', () => {
   const token = (text: string, name: string) => text.match(new RegExp(`${name}: ([^;]+);`))![1]
 
   it('is one of four for every theme, each readable there, and the swatch is the colour itself', () => {
-    expect(UNIVERSE_IDS.map((u) => TONES[u].map((t) => t.name).join(' '))).toEqual(['Champagne Sun Moonlight Aurora', 'Blaze Gold Azure Violet', 'Blood Bone Bronze Steel'])
+    expect(UNIVERSE_IDS.map((u) => TONES[u].map((t) => t.name).join(' '))).toEqual(['Champagne Sun Moonlight Aurora', 'Blaze Gold Azure Violet', 'Blood Bone Bronze Steel', 'Frost Berry Pine Candle'])
     // The page wears a tone's id bare, so no two may share one.
     const ids = UNIVERSE_IDS.flatMap((u) => TONES[u].map((t) => t.id))
     expect(new Set(ids).size).toBe(ids.length)
@@ -61,9 +61,14 @@ describe('the colour of a theme', () => {
 })
 
 describe('the five themes', () => {
-  it('are five, on three universes, and the original is the standard for assessments', () => {
-    expect(THEME_IDS).toEqual(['dark', 'power', 'iron', 'light', 'power-light'])
-    expect(THEME_IDS.map((id) => THEMES[id].name)).toEqual(['Aura Dark Mode', 'Goku Dark Mode', 'Baki Mode', 'Aura Light Mode', 'Goku Light Mode'])
+  it('are five and a seasonal one, on four universes, and the original is the standard for assessments', () => {
+    // The owner's five, in his order; Winter Wonderland comes after them and starts switched off.
+    expect(THEME_IDS).toEqual(['dark', 'power', 'iron', 'light', 'power-light', 'winter'])
+    expect(THEME_IDS.map((id) => THEMES[id].name)).toEqual(['Aura Dark Mode', 'Goku Dark Mode', 'Baki Mode', 'Aura Light Mode', 'Goku Light Mode', 'Winter Wonderland'])
+    expect(THEMES.winter.universe).toBe('winter')
+    expect(UNIVERSE_IDS).toEqual(['aura', 'power', 'iron', 'winter'])
+    // Winter is the Aura master character again: the same files, another light.
+    expect(STYLES.winter.build).toBe(STYLES.aura.build)
     expect(THEMES['power-light'].universe).toBe('power')
     expect(THEMES.dark.universe).toBe('aura')
     expect(THEMES.light.universe).toBe('aura')
@@ -132,12 +137,35 @@ describe('unlocking forms', () => {
     expect(unlockText({ kind: 'skills', count: 3 })).toBe('Master 3 skills')
   })
 
-  it('a beginner has the first form of each universe and a next one to earn', () => {
+  it('a beginner has the first form of each universe and a next one to earn; winter gives three from the start', () => {
     for (const u of UNIVERSE_IDS) {
       const forms = formsFor(u, none)
-      expect(forms.filter((f) => f.unlocked).map((f) => f.form.id)).toEqual([UNIVERSES[u].list[0].id])
-      expect(nextForm(u, none)?.id).toBe(UNIVERSES[u].list[1].id)
+      // What is theirs from the start comes first in the list, and something is left to earn.
+      const given = UNIVERSES[u].list.filter((f) => f.unlock.kind === 'start').map((f) => f.id)
+      expect(forms.filter((f) => f.unlocked).map((f) => f.form.id)).toEqual(given)
+      expect(UNIVERSES[u].list.slice(0, given.length).map((f) => f.id)).toEqual(given)
+      expect(nextForm(u, none)?.id).toBe(UNIVERSES[u].list[given.length].id)
+      // One for everyone, except the seasonal universe: a cold one, a snowy one and a warm one, so two beginners need not look alike.
+      expect(given.length, u).toBe(u === 'winter' ? 3 : 1)
     }
+  })
+
+  it('every form is drawn by an Aura of its own universe', () => {
+    for (const u of UNIVERSE_IDS) for (const f of UNIVERSES[u].list) {
+      const aura = themeById[f.aura]
+      expect(aura, f.aura).toBeDefined()
+      expect(aura.universe ?? 'aura', f.aura).toBe(u)
+    }
+    // Winter: eight Auras, each with a sign for its activation, and all but one turning the body its own way (the last is a sky).
+    const winter = UNIVERSES.winter.list.map((f) => themeById[f.aura])
+    expect(winter).toHaveLength(8)
+    for (const a of winter) {
+      expect(a.act.sign, a.id).not.toBe('none')
+      expect(!!a.frost || !!a.cosmos, a.id).toBe(true)
+      // At rest an Aura is its outline and its field: ribbons join no burst.
+      expect(a.act.with, a.id).not.toContain('ribbons')
+    }
+    expect(new Set(winter.map((a) => a.frost?.kind ?? 'sky')).size).toBeGreaterThanOrEqual(4)
   })
 })
 
@@ -146,7 +174,14 @@ describe('what an athlete wears', () => {
 
   it('is whichever theme was chosen; the original one while an administrator has its universe switched off', () => {
     expect(isReleased('light', {}, false)).toBe(true)
-    for (const id of THEME_IDS) expect(isReleased(id, {}, false), id).toBe(true)
+    // Every theme is with athletes until switched off, except a universe that starts off: that one only once it is switched on.
+    for (const id of THEME_IDS) expect(isReleased(id, {}, false), id).toBe(!STARTS_OFF.includes(THEMES[id].universe))
+    expect(STARTS_OFF).toEqual(['winter'])
+    expect(isReleased('winter', {}, false)).toBe(false)
+    expect(isReleased('winter', {}, true)).toBe(true)
+    expect(isReleased('winter', { winter: true }, false)).toBe(true)
+    expect(wearing({ ...chosen, theme: 'winter' }, none, {}).theme).toBe('dark')
+    expect(wearing({ ...chosen, theme: 'winter' }, none, { winter: true }).form.id).toBe('frostbite')
     expect(wearing(chosen, none, {}).theme).toBe('power')
     const off = { power: false }
     expect(isReleased('power', off, false)).toBe(false)

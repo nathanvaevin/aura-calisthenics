@@ -12,8 +12,10 @@ const player = new Player(document.getElementById('c'))
 player.margin = Number(q.get('margin') ?? 1.2)
 player.resize(innerWidth, innerHeight)
 await player.setCast([{
-  character: q.get('who') ?? 'male', motion: null, muscles: null,
-  aura: { theme: q.get('theme') ?? 'cosmic', mode: 'full', level: Number(q.get('level') ?? 0.7) },
+  // `mus`: show working muscles (a fixed set) · `motion`: an exercise performed · `mode`: off, living or full · `glow`: the colour muscles light in.
+  character: q.get('who') ?? 'male', motion: q.get('motion'), muscles: q.has('mus') ? { primary: ['abs', 'quads', 'chest', 'delts'], secondary: ['obliques', 'biceps'], stabilizers: [] } : null,
+  glow: q.get('glow') ?? undefined,
+  aura: { theme: q.get('theme') ?? 'cosmic', mode: q.get('mode') ?? 'full', level: q.get('mode') === 'off' ? undefined : Number(q.get('level') ?? 0.7) },
   style: { universe: u.id, variant: q.get('var') ?? undefined, scene: q.get('scene') ?? undefined, skin: f.skin, hair: f.hair, accent: f.accent },
 }])
 if (q.has('az')) player.reframe(Number(q.get('az')))

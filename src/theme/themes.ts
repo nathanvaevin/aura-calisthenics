@@ -16,10 +16,11 @@
 import type { BuildId } from '@/visual/body/skeleton'
 
 /** In the order they are offered (the owner's, with the names below, 2026-11-25). The id of a theme never changes: it is what an athlete's choice is stored as. */
-export const THEME_IDS = ['dark', 'power', 'iron', 'light', 'power-light'] as const
+/** `winter` is the seasonal one (Winter Wonderland, 2026-12): added last, and off for athletes until the owner switches it on (`STARTS_OFF`). */
+export const THEME_IDS = ['dark', 'power', 'iron', 'light', 'power-light', 'winter'] as const
 export type ThemeId = (typeof THEME_IDS)[number]
 
-export const UNIVERSE_IDS = ['aura', 'power', 'iron'] as const
+export const UNIVERSE_IDS = ['aura', 'power', 'iron', 'winter'] as const
 export type UniverseId = (typeof UNIVERSE_IDS)[number]
 
 export type VoiceId = 'aura' | 'power' | 'iron'
@@ -72,6 +73,12 @@ export const THEMES: Record<ThemeId, AppTheme> = {
     blurb: 'The same fighter as ink on paper, under a red sun.',
     scheme: 'light', universe: 'power', variant: 'light', voice: 'power', chrome: '#e9e7e2',
     type: 'Barlow Condensed, italic', tone: 'Energetic, ambitious',
+  },
+  winter: {
+    id: 'winter', name: 'Winter Wonderland', line: 'The cold is where it shows.',
+    blurb: 'Deep night blue, frost and northern light. Eight winter Auras, and the body turns to ice with them.',
+    scheme: 'dark', universe: 'winter', voice: 'aura', chrome: '#060a14',
+    type: 'Instrument Serif', tone: 'Quiet, bright, a little festive',
   },
 }
 
@@ -184,6 +191,27 @@ export const UNIVERSES: Record<UniverseId, Universe> = {
       { id: 'bone', name: 'Bone', skin: '#d9c7b2', hair: '#17140f', accent: '#c8372d' },
       { id: 'bronze', name: 'Bronze', skin: '#a8754e', hair: '#120f0b', accent: '#e8e0d2' },
       { id: 'umber', name: 'Umber', skin: '#6a4630', hair: '#0d0b08', accent: '#c8372d' },
+    ],
+  },
+  // Winter Wonderland: the Aura master character again (the same two files), under eight winter Auras. Each changes the body its own way.
+  winter: {
+    id: 'winter', name: 'Winter', forms: 'Aura',
+    character: 'The Aura master character in winter: ice, snow and northern light, and a warm room to come back to.',
+    build: 'aura',
+    list: [
+      { id: 'frostbite', name: 'Frostbite', line: 'Hard blue ice. The body crystallises.', aura: 'frostbite', unlock: { kind: 'start' }, colour: '#5fc4ff' },
+      { id: 'snowstorm', name: 'Snowstorm', line: 'Snow on a turning wind, frost on the shoulders.', aura: 'snowstorm', unlock: { kind: 'start' }, colour: '#dbeeff' },
+      { id: 'spirit', name: 'Christmas Spirit', line: 'Gold, red and green. A garland of lights.', aura: 'spirit', unlock: { kind: 'start' }, colour: '#ffcf6b' },
+      { id: 'northern', name: 'Northern Lights', line: 'Green, violet and blue, flowing through you.', aura: 'northern', unlock: { kind: 'skills', count: 3 }, colour: '#6dffb0' },
+      { id: 'crystal', name: 'Crystal Ice', line: 'A snow crystal grown arm by arm.', aura: 'crystal', unlock: { kind: 'class', index: 1 }, colour: '#a9e6ff' },
+      { id: 'solstice', name: 'Winter Solstice', line: 'A low sun in its ring of ice.', aura: 'solstice', unlock: { kind: 'class', index: 2 }, colour: '#b9a6ff' },
+      { id: 'blizzard', name: 'Blizzard', line: 'White and silver, driven flat.', aura: 'blizzard', unlock: { kind: 'class', index: 4 }, colour: '#f2f7ff' },
+      { id: 'frozen-galaxy', name: 'Frozen Galaxy', line: 'A sky of ice in the shape of a body.', aura: 'frozen-galaxy', unlock: { kind: 'class', index: 6 }, colour: '#5f8cff' },
+    ],
+    finishes: [
+      { id: 'glacier', name: 'Glacier', skin: '#8fa3b8', hair: '#5d6f84', accent: '#e8f4ff' },
+      { id: 'snow', name: 'Snow', skin: '#dfe6ee', hair: '#c9d2dc', accent: '#c8372d' },
+      { id: 'midnight', name: 'Midnight', skin: '#3a4763', hair: '#262f45', accent: '#9fdcff' },
     ],
   },
 }

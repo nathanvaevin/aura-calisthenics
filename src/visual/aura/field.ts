@@ -203,7 +203,150 @@ export class AuraField {
         float r = length(q), ang = atan(q.y, q.x);
         vec3 col = vec3(1.0); float a = 0.0;
 
-        if (uKind < 1.5) {
+        if (uKind > 14.5) {
+          // ── Winter ──
+          if (uKind < 15.5) {
+            // Frost: shards of ice are thrown out of the body and freeze where they stop; a moment later light runs out along them and they break up.
+            vec2 d2 = q - vec2(0.0, 0.05);
+            float er = length(d2), eth = atan(d2.y, d2.x);
+            float ice = 0.0, lit = 0.0;
+            for (int i = 0; i < 14; i++) {
+              float fi = float(i);
+              float h1 = hash(vec3(fi, 3.0, 1.0)), h2 = hash(vec3(fi, 8.0, 5.0));
+              float at = (fi + 0.7 * h1) / 14.0 * 6.2832;
+              float reach = (0.42 + 0.78 * h2) * (1.0 - exp(-b * (5.0 + 5.0 * h1)));
+              float turn = mod(eth - at + 3.1416, 6.2832) - 3.1416;
+              float across = abs(turn) * er, along = er / max(reach, 0.001);
+              // A spike: wide where it leaves the body, a point at its tip.
+              float w = (0.04 + 0.035 * h1) * (1.0 - along);
+              float shard = smoothstep(w, w * 0.6, across) * step(along, 1.0) * smoothstep(0.03, 0.12, er);
+              // One face of it is in the light, the other in its own shadow, with a bright edge between them.
+              float face = turn > 0.0 ? 1.0 : 0.42;
+              float ridge = exp(-across * 150.0) * step(along, 1.0);
+              float run = band(along, fract(b * 0.9 + h2), 0.08);
+              ice = max(ice, shard * face);
+              lit = max(lit, shard * (ridge * 0.9 + run * 0.8));
+            }
+            float breakup = 1.0 - 0.6 * smoothstep(1.4, 2.4, b) * noise(vec3(q * 22.0, 1.0));
+            float flash = exp(-b * 6.0) * exp(-er * er * 3.0);
+            float chill = exp(-er * er * 2.2) * 0.22;
+            col = mix(mix(uPal[3], uPal[1], ice), vec3(1.0), min(1.0, lit + flash));
+            a = ((ice * 0.85 + lit) * breakup + flash + chill) * inn * fade;
+          } else if (uKind < 16.5) {
+            // Crystal: a snow crystal grows behind the body, six arms at once, each putting out its branches as it passes them.
+            vec2 d2 = q - vec2(0.0, 0.12);
+            float cr = length(d2), ca = atan(d2.y, d2.x) + 1.5708 + 0.05 * sin(uTime * 0.2);
+            float a6 = abs(mod(ca, 1.0472) - 0.5236);
+            vec2 f = vec2(cos(a6), sin(a6)) * cr;
+            float R = 1.02 * grow;
+            float line = smoothstep(0.013, 0.004, f.y) * step(f.x, R);
+            float soft = exp(-f.y * 26.0) * step(f.x, R) * 0.22;
+            for (int i = 1; i <= 5; i++) {
+              float s0 = float(i) * 0.165;
+              float len = (0.26 - 0.036 * float(i)) * smoothstep(s0, s0 + 0.16, R);
+              vec2 o = f - vec2(s0, 0.0);
+              vec2 dir = vec2(0.5, 0.866);
+              float t = clamp(dot(o, dir), 0.0, len);
+              float dist = length(o - dir * t);
+              line = max(line, smoothstep(0.011, 0.003, dist) * step(0.001, len));
+              soft += exp(-dist * 30.0) * 0.1 * step(0.001, len);
+              // A second, smaller twig halfway along each branch.
+              vec2 o2 = o - dir * len * 0.55;
+              float t2 = clamp(o2.x, 0.0, len * 0.4);
+              line = max(line, smoothstep(0.009, 0.003, length(o2 - vec2(t2, 0.0))) * step(0.001, len) * 0.9);
+            }
+            // The plate at its heart: two six-sided rings.
+            float hex = max(f.x, f.x * 0.5 + f.y * 0.866);
+            line = max(line, max(band(hex, 0.13 * grow, 0.006), band(hex, 0.07 * grow, 0.005) * 0.8));
+            float shine = 0.75 + 0.25 * sin(cr * 26.0 - uTime * 2.0 - b * 5.0);
+            float tips = exp(-pow((cr - R) * 16.0, 2.0)) * smoothstep(0.02, 0.0, f.y) * 1.5;
+            col = mix(pal(cr * 0.5 + 0.1), vec3(1.0), min(1.0, line * 0.85 + tips));
+            a = (line * shine + soft + tips) * inn * fade;
+          } else if (uKind < 17.5) {
+            // Snow: the air round the body starts to turn and the snow goes with it. (Manner 1: a blizzard, driven flat across the picture.)
+            vec2 d2 = q - vec2(0.0, 0.05);
+            float sr = length(d2), sa = atan(d2.y, d2.x);
+            float wind = 0.0, flakes = 0.0;
+            if (uManner < 0.5) {
+              float spin = sa + sr * 2.6 - uTime * 1.5 - b * 1.6;
+              float gust = noise(vec3(cos(spin) * 2.0, sin(spin) * 2.0, sr * 3.0 - uTime * 0.3));
+              wind = pow(0.5 + 0.5 * sin(spin * 3.0 + gust * 5.0), 3.0) * smoothstep(0.12, 0.4, sr) * smoothstep(1.3 * (0.35 + 0.65 * grow), 0.25, sr);
+              for (int l = 0; l < 2; l++) {
+                float K = l == 0 ? 26.0 : 44.0;
+                vec2 g = vec2((spin + float(l) * 1.7) / 6.2832 * K, sr * (l == 0 ? 11.0 : 19.0) - uTime * 0.25);
+                vec2 id = vec2(mod(floor(g.x), K), floor(g.y));
+                vec2 fr = fract(g) - 0.5;
+                float hh = hash(vec3(id, 3.0 + float(l)));
+                vec2 off = (vec2(hash(vec3(id, 11.0)), hash(vec3(id, 17.0))) - 0.5) * 0.6;
+                flakes += step(0.5, hh) * smoothstep(0.26, 0.0, length(fr - off)) * (0.5 + 0.5 * hh);
+              }
+              flakes *= smoothstep(0.1, 0.3, sr) * smoothstep(1.45 * (0.35 + 0.65 * grow), 0.5, sr);
+            } else {
+              float lean = q.y + q.x * 0.22;
+              float gust = noise(vec3(q.x * 1.6 - uTime * 2.6, lean * 3.0, uTime * 0.5));
+              wind = pow(noise(vec3(q.x * 2.4 - uTime * 4.2, lean * 9.0 + gust * 2.0, 2.0)), 2.2) * 1.5;
+              for (int l = 0; l < 3; l++) {
+                float sp = 5.0 + 3.5 * float(l);
+                vec2 g = vec2(q.x * (5.0 + 3.0 * float(l)) - uTime * sp, lean * (15.0 + 8.0 * float(l)) + gust * 1.5);
+                // Each row starts somewhere of its own along the wind, so the streaks never line up in columns.
+                g.x += hash(vec3(floor(g.y), 21.0, float(l))) * 9.0;
+                vec2 id = floor(g), fr = fract(g) - 0.5;
+                float hh = hash(vec3(id, 5.0 + float(l)));
+                float off = (hash(vec3(id, 13.0)) - 0.5) * 0.6;
+                // Driven snow is a streak, not a flake.
+                flakes += step(0.45, hh) * smoothstep(0.42, 0.0, abs(fr.x)) * smoothstep(0.16, 0.0, abs(fr.y - off * 0.5)) * (0.4 + 0.6 * hh);
+              }
+              float whiteout = exp(-b * 1.6) * 0.5;
+              wind += whiteout;
+              float span = smoothstep(1.6 * (0.3 + 0.7 * grow), 0.2, abs(q.x)) * smoothstep(1.15, 0.5, abs(q.y - 0.05));
+              wind *= span; flakes *= span;
+            }
+            col = mix(uPal[1], vec3(1.0), min(1.0, flakes + wind * 0.3));
+            a = (wind * 0.42 + min(flakes, 1.4) * 0.95) * inn * fade;
+          } else if (uKind < 18.5) {
+            // Hearth: a warm light comes up behind the body, a garland of small lights is lit round it one after another, and a star above.
+            vec2 d2 = q - vec2(0.0, 0.08);
+            float hr = length(d2), ha = atan(d2.y, d2.x);
+            float warm = exp(-hr * hr * 2.6) * (0.5 + 0.08 * sin(uTime * 2.3) + 0.05 * noise(vec3(uTime * 5.0, 1.0, 2.0)));
+            float t = fract(0.25 - ha / 6.2832);
+            float N = 20.0, k = floor(t * N), u = fract(t * N) - 0.5;
+            // The garland hangs in shallow loops between the lights.
+            float R = (0.42 + 0.26 * grow) * (1.0 - 0.035 * cos(u * 6.2832));
+            float cord = band(hr, R, 0.006) * 0.3;
+            float arc = u * 6.2832 * R / N, radial = hr - R * (1.0 + 0.035);
+            float dd = arc * arc + radial * radial;
+            float h = hash(vec3(k, 4.0, 9.0));
+            float on = smoothstep(k / N, k / N + 0.05, b * 0.9) * (0.72 + 0.28 * sin(uTime * (2.0 + 4.0 * h) + h * 30.0));
+            float bulb = (exp(-dd * 2600.0) + 0.5 * exp(-dd * 260.0)) * on;
+            float which = mod(k, 3.0);
+            vec3 hue = which < 0.5 ? uPal[1] : which < 1.5 ? uPal[0] : uPal[2];
+            vec2 s2 = q - vec2(0.0, 0.2 + 0.7 * grow);
+            float star = min(2.0, 0.0016 / (abs(s2.x) * abs(s2.y) + 0.0009)) * exp(-length(s2) * 7.0) * smoothstep(0.7, 1.3, b + 0.3) + exp(-dot(s2, s2) * 500.0);
+            vec3 sum = uPal[0] * warm + hue * bulb * 1.6 + vec3(1.0) * bulb * 0.5 + uPal[2] * cord + mix(uPal[0], vec3(1.0), 0.6) * star;
+            a = max(sum.r, max(sum.g, sum.b));
+            col = sum / max(a, 0.001);
+            a *= inn * fade;
+          } else {
+            // Solstice: a low pale sun rises behind the body in its ring of ice, with a mock sun either side and a pillar of light through it.
+            vec2 c0 = vec2(0.0, mix(-0.12, 0.2, grow));
+            vec2 d2 = q - c0;
+            float sr = length(d2), R = 0.64;
+            float disc = smoothstep(0.15, 0.13, sr);
+            float glow = exp(-sr * sr * 7.0) * 0.55;
+            float ring = band(sr, R, 0.016) + 0.35 * band(sr, R + 0.02, 0.07);
+            float dogs = exp(-pow(d2.y * 8.0, 2.0)) * band(abs(d2.x), R, 0.04) * 1.6;
+            float tails = exp(-abs(d2.y) * 22.0) * smoothstep(R, R + 0.05, abs(d2.x)) * exp(-(abs(d2.x) - R) * 3.2) * 0.6;
+            float pillar = exp(-abs(d2.x) * 24.0) * exp(-abs(d2.y) * 1.5) * 0.7;
+            float upper = band(length(q - c0 - vec2(0.0, R * 2.0)), R, 0.012) * smoothstep(R * 0.72, R * 1.02, d2.y) * 0.9;
+            float haze = 0.75 + 0.25 * noise(vec3(q * 5.0, uTime * 0.15));
+            // The inside of the ring is warm, the outside cold, as ice breaks the light.
+            vec3 ringCol = mix(uPal[2], uPal[3], smoothstep(R - 0.02, R + 0.03, sr));
+            vec3 sum = mix(uPal[4], vec3(1.0), 0.6) * (disc + glow + pillar) + ringCol * (ring + upper) * haze + mix(uPal[2], vec3(1.0), 0.5) * (dogs + tails);
+            a = max(sum.r, max(sum.g, sum.b));
+            col = sum / max(a, 0.001);
+            a *= inn * fade;
+          }
+        } else if (uKind < 1.5) {
           // Galaxy: a spiral disc seen at a slant opens behind the body, and its stars come out. (Manner 1: wider, slower, more stars.)
           vec2 g = vec2(q.x, (q.y - 0.05) * mix(2.1, 1.7, uManner));
           float gr = length(g) / ((0.4 + 0.8 * grow) * mix(1.0, 1.3, uManner)), ga = atan(g.y, g.x);
@@ -256,6 +399,22 @@ export class AuraField {
           a = (disc * limb * boil * 0.8 + corona * 0.85) * inn * fade;
         } else if (uKind < 4.5) {
           // Aurora: curtains of light hang in an arch behind the shoulders, like wings, and sway.
+          // (Manner 1: the northern lights themselves. Three curtains across the whole sky, each bright along its hem and fading upward in rays.)
+          if (uManner > 0.5) {
+            float acc = 0.0; vec3 sum = vec3(0.0);
+            for (int l = 0; l < 3; l++) {
+              float fl = float(l);
+              float hem = -0.2 + 0.2 * fl + 0.16 * sin(q.x * (1.6 + 0.5 * fl) + uTime * (0.35 + 0.1 * fl) + fl * 2.1) + 0.1 * noise(vec3(q.x * 3.0 + fl * 9.0, uTime * 0.25, fl));
+              float h = q.y - hem;
+              float tall = (0.55 + 0.5 * noise(vec3(q.x * 2.0 - uTime * 0.15, fl * 5.0, 1.0))) * (0.3 + 0.7 * grow);
+              float rays = 0.5 + 0.5 * noise(vec3(q.x * 24.0 + fl * 13.0, uTime * 0.5, fl));
+              float v = (smoothstep(-0.02, 0.02, h) * exp(-max(h, 0.0) / tall * 2.4) * rays + exp(-pow(h * 36.0, 2.0)) * 0.55) * smoothstep(1.75, 1.0, abs(q.x));
+              sum += mix(uPal[0], mix(uPal[2], uPal[3], fl * 0.5), smoothstep(0.0, tall * 0.75, h)) * v;
+              acc += v;
+            }
+            col = sum / max(acc, 0.001);
+            a = min(acc, 1.5) * 0.9 * inn * fade;
+          } else {
           float arch = q.y + 0.22 * q.x * q.x;
           float sway = q.x * 2.2 + 0.35 * sin(q.y * 2.4 + uTime * 0.7) + uTime * 0.12;
           float fold = noise(vec3(sway * 1.3, uTime * 0.18, 0.0));
@@ -264,6 +423,7 @@ export class AuraField {
           float curtain = smoothstep(-0.3, 0.35, arch) * smoothstep(top, top - 0.8, arch) * pow(fold, 1.3) * streak;
           col = pal(fold * 0.9 + q.x * 0.15 + 0.1);
           a = curtain * (0.3 + 0.7 * smoothstep(0.08, 0.3, abs(q.x))) * 1.7 * smoothstep(1.6, 1.1, abs(q.x)) * inn * fade;
+          }
         } else if (uKind < 5.5) {
           // Pillar: fire goes up from the floor through the body, far above the head. (Manner 1: an eruption, wider and rougher.)
           float y0 = q.y + 0.5;
@@ -477,30 +637,42 @@ export class AuraField {
       g.setAttribute('position', new BufferAttribute(new Float32Array(MOTES * 3), 3))
       g.setAttribute('aSeed', new BufferAttribute(rnd(MOTES, 4), 4))
       g.setAttribute('aIdx', new BufferAttribute(Float32Array.from({ length: MOTES }, (_, i) => i / MOTES), 1))
-      const motes = new Points(g, shader(S, { uRise: 0.22, uSwirl: 1, uTwinkle: 0.5, uDot: 1, uShow: 1, uPx: 800 }, /* glsl */ `
+      const motes = new Points(g, shader(S, { uRise: 0.22, uSwirl: 1, uTwinkle: 0.5, uDot: 1, uShow: 1, uPx: 800, uFall: 0, uFlake: 0 }, /* glsl */ `
         attribute vec4 aSeed; attribute float aIdx;
-        uniform float uRise, uSwirl, uTwinkle, uDot, uShow, uPx;
-        varying float vA, vHue;
+        uniform float uRise, uSwirl, uTwinkle, uDot, uShow, uPx, uFall, uFlake;
+        varying float vA, vHue, vTurn;
         void main() {
           vec4 s = aSeed;
           float life = fract(uTime * uRise * (0.4 + 0.9 * s.y) + s.x);
           float th = s.z * 6.2832 + life * uSwirl * 2.5 + uTime * 0.12 * uSwirl;
           float r = (0.25 + 0.95 * sqrt(s.w)) * (0.85 + 0.5 * life) * (1.0 + 0.3 * uSurge);
-          vec3 p = vec3(cos(th) * r * uSize.x, uBase + (life * 1.3 - 0.03) * uSize.y, sin(th) * r * uSize.z);
-          p.x += 0.04 * sin(uTime * 1.7 + s.x * 40.0);
+          // Snow comes down where light goes up: from above the head to the floor, drifting as it falls.
+          float up = mix(life * 1.3 - 0.03, 1.28 - life * 1.31, uFall);
+          vec3 p = vec3(cos(th) * r * uSize.x, uBase + up * uSize.y, sin(th) * r * uSize.z);
+          p.x += (0.04 + 0.05 * uFall) * sin(uTime * 1.7 + s.x * 40.0);
           vec4 mv = modelViewMatrix * vec4(p, 1.0);
           float fade = sin(3.14159 * life);
           float tw = 1.0 - uTwinkle * 0.7 * (0.5 + 0.5 * sin(uTime * (3.0 + 5.0 * s.y) + s.z * 50.0));
           vA = fade * tw * step(aIdx, uShow);
           vHue = s.z + s.x * 0.3;
-          gl_PointSize = uPx * 0.04 * uDot * (0.45 + s.y) * fade / max(0.1, -mv.z);
+          // A flake is larger than a point of light, and turns as it comes.
+          vTurn = s.x * 6.2832 + uTime * (0.4 + s.w) * (s.z > 0.5 ? 1.0 : -1.0);
+          gl_PointSize = uPx * 0.04 * uDot * (0.45 + s.y) * fade * (1.0 + 1.3 * uFlake) / max(0.1, -mv.z);
           gl_Position = projectionMatrix * mv;
         }`, /* glsl */ `
-        uniform float uGain; varying float vA, vHue;
+        uniform float uGain, uFlake; varying float vA, vHue, vTurn;
         void main() {
-          float d = length(gl_PointCoord - 0.5) * 2.0;
-          float a = pow(max(0.0, 1.0 - d), 2.2) * vA * uGain;
-          gl_FragColor = vec4(mix(pal(vHue), vec3(1.0), 0.5 * pow(max(0.0, 1.0 - d), 4.0)), a);
+          vec2 c = gl_PointCoord - 0.5;
+          float d = length(c) * 2.0;
+          float dot0 = pow(max(0.0, 1.0 - d), 2.2);
+          // Six arms, each with a pair of barbs, and a small bright middle.
+          float ang = atan(c.y, c.x) + vTurn;
+          float six = abs(mod(ang, 1.0472) - 0.5236);
+          float arm = smoothstep(0.11, 0.02, six * d) * smoothstep(1.0, 0.82, d);
+          float barb = smoothstep(0.1, 0.03, abs(six * d - (d - 0.45) * 0.9)) * step(0.45, d) * smoothstep(0.8, 0.7, d);
+          float flake = max(max(arm, barb * 0.8), smoothstep(0.3, 0.0, d));
+          float a = mix(dot0, flake, uFlake) * vA * uGain;
+          gl_FragColor = vec4(mix(pal(vHue), vec3(1.0), max(0.5 * pow(max(0.0, 1.0 - d), 4.0), 0.6 * uFlake)), a);
         }`))
       part('motes', motes)
       this.group.add(motes)
@@ -670,7 +842,7 @@ export class AuraField {
     set('shell', { uFlame: Math.max(theme.shell.flame, FLAME_FLOOR) })
     set('rays', { uCount: theme.rays.count, uSharp: theme.rays.sharp })
     set('ribbons', { uTurns: theme.ribbons.turns, uSpread: theme.ribbons.spread, uWidth: theme.ribbons.width, uSpeed: theme.ribbons.speed, uRipple: theme.ribbons.ripple })
-    set('motes', { uRise: theme.motes.rise, uSwirl: theme.motes.swirl, uTwinkle: theme.motes.twinkle, uDot: theme.motes.size })
+    set('motes', { uRise: theme.motes.rise, uSwirl: theme.motes.swirl, uTwinkle: theme.motes.twinkle, uDot: theme.motes.size, uFall: theme.motes.fall ?? 0, uFlake: theme.motes.flake ?? 0 })
     set('sparks', { uSpeed: theme.sparks.speed, uCrackle: theme.sparks.crackle })
     set('streams', { uHeight: theme.streams.height })
     set('rings', { uDashes: theme.rings.dashes, uSpin: theme.rings.spin })

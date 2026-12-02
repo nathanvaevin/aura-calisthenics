@@ -82,7 +82,7 @@ export interface AuraSettings {
    * (src/theme/themes.ts). With athletes unless switched off here (`false`);
    * then only an administrator can open it.
    */
-  universes: Partial<Record<'power' | 'iron', boolean>>
+  universes: Partial<Record<'power' | 'iron' | 'winter', boolean>>
   /**
    * The places a character can stand in (src/visual/scenes.ts) that athletes may choose, by scene id. With
    * athletes unless switched off here (`false`); then only an administrator sees it. Absent on settings saved before scenes existed.

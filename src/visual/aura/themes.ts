@@ -20,8 +20,13 @@ export const COMPONENT_LABEL: Record<ComponentId, string> = {
  * go, one for each Aura, after its name. At rest an Aura is a glow; this is
  * the moment it shows what it is.
  */
-export const SIGNS = ['none', 'galaxy', 'bolt', 'sun', 'aurora', 'pillar', 'wheel', 'eclipse', 'nimbus', 'sphere', 'pulse', 'ripple', 'steam', 'strike', 'blaze'] as const
+export const SIGNS = ['none', 'galaxy', 'bolt', 'sun', 'aurora', 'pillar', 'wheel', 'eclipse', 'nimbus', 'sphere', 'pulse', 'ripple', 'steam', 'strike', 'blaze',
+  // Winter: shards of ice thrown out and frozen · a six-armed snow crystal that grows · snow on a turning wind (manner 1: a blizzard, driven flat) · a garland of lights and a star · a low sun in its ring of ice.
+  'frost', 'crystal', 'snow', 'hearth', 'solstice'] as const
 export type SignId = (typeof SIGNS)[number]
+
+/** How a winter Aura changes the body (`AuraTheme.frost`). The order is the shader's. */
+export const FROSTS = ['crystal', 'rime', 'aurora', 'lights'] as const
 
 export interface Activation {
   sign: SignId
@@ -36,7 +41,7 @@ export interface AuraTheme {
   name: string
   blurb: string
   /** The visual universe it belongs to (src/theme/themes.ts). Unset: the original Aura. */
-  universe?: 'power' | 'iron'
+  universe?: 'power' | 'iron' | 'winter'
   /** Up to six colours; the first is the body's own light. */
   palette: string[]
   /** Breaths per second, and how fast everything flows. */
@@ -46,12 +51,21 @@ export interface AuraTheme {
   body: number
   /** The body itself becomes a night sky as the Aura rises: cloud in the second and fourth colours, stars in it. 0 to 1; unset: never. */
   cosmos?: number
+  /**
+   * Winter: what the body itself turns into as the Aura rises, and how its working muscles are drawn under it.
+   * crystal: facets of ice with light in the cracks · rime: hoar frost settling, and glitter · aurora: bands of
+   * light flowing through it · lights: small lights coming on, in the Aura's colours. `level`: how far, 0 to 1.
+   */
+  frost?: { kind: (typeof FROSTS)[number]; level: number }
+  /** The colour its working muscles light up in, where that is not the universe's own. */
+  muscle?: string
   /** Level of each component (0 leaves it out) and the intensity at which it starts to show. */
   shell: { level: number; from: number; reach: number; flame: number }
   halo: { level: number; from: number; size: number }
   rays: { level: number; from: number; count: number; sharp: number }
   ribbons: { level: number; from: number; count: number; turns: number; spread: number; width: number; speed: number; ripple: number }
-  motes: { level: number; from: number; count: number; rise: number; size: number; swirl: number; twinkle: number }
+  /** `fall`: they come down, as snow does, instead of rising (0 to 1). `flake`: drawn as six-armed flakes instead of points (0 to 1). */
+  motes: { level: number; from: number; count: number; rise: number; size: number; swirl: number; twinkle: number; fall?: number; flake?: number }
   streams: { level: number; from: number; count: number; height: number }
   rings: { level: number; from: number; dashes: number; spin: number }
   sparks: { level: number; from: number; count: number; speed: number; crackle: number }
@@ -299,6 +313,104 @@ export const THEMES: AuraTheme[] = [
     sparks: { level: 1, from: 0.3, count: 120, speed: 1.4, crackle: 0.3 },
     arcs: { level: 0.4, from: 0.6, count: 3 },
   }), universe: 'iron' },
+
+  // ── Winter Wonderland: ice, snow, the northern sky and a warm room. One per form; each changes the body its own way. ──
+  { ...theme('frostbite', 'Frostbite', 'Hard blue ice. Shards thrown out and frozen where they stop.', ['#9fe8ff', '#2f9dff', '#ffffff', '#0b4fd6'], {
+    act: { sign: 'frost', manner: 0, with: ['sparks', 'rings'] },
+    breath: 0.3, flow: 1.3, body: 0.75,
+    shell: { level: 1.2, reach: 0.7, flame: 0.1 },
+    halo: { level: 0.7, size: 0.9 },
+    rays: { level: 0, from: 1 },
+    ribbons: { level: 0, from: 1 },
+    motes: { level: 0.7, count: 120, rise: 0.3, size: 0.7, swirl: 0.6, twinkle: 1, flake: 0.4 },
+    streams: { level: 0, from: 1 },
+    rings: { level: 1.1, dashes: 6, spin: 0.1 },
+    sparks: { count: 130, speed: 1.5, crackle: 0.2 },
+  }), universe: 'winter', frost: { kind: 'crystal', level: 1 } },
+  { ...theme('northern', 'Northern Lights', 'Green, violet and blue, hung in curtains across the dark.', ['#7dffb2', '#39d6c8', '#a56bff', '#4f8dff', '#e8fff4'], {
+    act: { sign: 'aurora', manner: 1, with: ['motes'] },
+    breath: 0.12, flow: 0.5, body: 0.55,
+    shell: { level: 0.8, reach: 1.3, flame: 0.1 },
+    halo: { level: 1, size: 1.3 },
+    rays: { level: 0, from: 1 },
+    ribbons: { level: 0, from: 1 },
+    motes: { level: 0.9, count: 200, rise: 0.1, size: 0.9, swirl: 0.4, twinkle: 0.9 },
+    streams: { level: 0, from: 1 },
+    rings: { level: 0.5, dashes: 0, spin: 0.05 },
+    sparks: { level: 0.3, count: 50, speed: 0.5 },
+  }), universe: 'winter', frost: { kind: 'aurora', level: 0.85 } },
+  { ...theme('snowstorm', 'Snowstorm', 'Snow on a turning wind, and frost settling on the shoulders.', ['#f4faff', '#bfe0ff', '#8fb8e8', '#ffffff'], {
+    act: { sign: 'snow', manner: 0, with: ['motes'] },
+    breath: 0.2, flow: 1, body: 0.6,
+    shell: { level: 0.9, reach: 0.9, flame: 0.1 },
+    halo: { level: 0.8, size: 1.1 },
+    rays: { level: 0, from: 1 },
+    ribbons: { level: 0, from: 1 },
+    motes: { level: 1.4, count: 260, rise: 0.22, size: 1.5, swirl: 1.6, twinkle: 0.3, fall: 1, flake: 1 },
+    streams: { level: 0, from: 1 },
+    rings: { level: 0.6, dashes: 0, spin: 0.1 },
+    sparks: { level: 0, from: 1 },
+  }), universe: 'winter', frost: { kind: 'rime', level: 0.75 } },
+  { ...theme('crystal', 'Crystal Ice', 'A snow crystal grown arm by arm, clear and exact.', ['#d8f6ff', '#7fd6ff', '#b9a6ff', '#ffffff'], {
+    act: { sign: 'crystal', manner: 0, with: ['rays', 'rings'] },
+    breath: 0.16, flow: 0.7, body: 0.7,
+    shell: { level: 1.1, reach: 0.6, flame: 0 },
+    halo: { level: 0.6, size: 0.9 },
+    rays: { level: 0.5, from: 0.5, count: 6, sharp: 9 },
+    ribbons: { level: 0, from: 1 },
+    motes: { level: 0.8, count: 160, rise: 0.12, size: 0.8, swirl: 0.5, twinkle: 1, flake: 1 },
+    streams: { level: 0, from: 1 },
+    rings: { dashes: 6, spin: 0.08 },
+    sparks: { count: 60, speed: 0.8 },
+  }), universe: 'winter', frost: { kind: 'crystal', level: 0.9 } },
+  { ...theme('spirit', 'Christmas Spirit', 'Gold, red and green. A garland of lights, and a warm room behind it.', ['#ffd27a', '#e8343a', '#2fae62', '#fff3d6'], {
+    act: { sign: 'hearth', manner: 0, with: ['motes', 'sparks'] },
+    breath: 0.18, flow: 0.8, body: 0.6,
+    shell: { level: 0.9, reach: 1.1, flame: 0.3 },
+    halo: { level: 1.1, size: 1.15 },
+    rays: { level: 0, from: 1 },
+    ribbons: { level: 0, from: 1 },
+    motes: { level: 1, count: 170, rise: 0.25, size: 0.9, swirl: 0.5, twinkle: 1.2 },
+    streams: { level: 0, from: 1 },
+    rings: { level: 0.7, dashes: 12, spin: 0.2 },
+    sparks: { level: 0.7, count: 70, speed: 0.8 },
+  }), universe: 'winter', frost: { kind: 'lights', level: 1 }, muscle: '#ffae3d' },
+  { ...theme('frozen-galaxy', 'Frozen Galaxy', 'Deep blue and white. A sky of ice, in the shape of a body.', ['#e6f1ff', '#2a5bd6', '#ffffff', '#7fd0ff', '#5a3fd0'], {
+    act: { sign: 'galaxy', manner: 1, with: ['motes'] },
+    breath: 0.1, flow: 0.6, body: 0.35,
+    shell: { level: 0.6, reach: 1.4, flame: 0.1 },
+    halo: { level: 0.8, size: 1.4 },
+    rays: { level: 0, from: 1 },
+    ribbons: { level: 0, from: 1 },
+    motes: { level: 1.5, count: 260, rise: 0.1, size: 1.2, swirl: 0.35, twinkle: 1.6, flake: 0.6 },
+    streams: { level: 0, from: 1 },
+    rings: { level: 0.7, dashes: 64, spin: 0.1 },
+    sparks: { count: 60, speed: 0.4 },
+  }), universe: 'winter', cosmos: 0.92 },
+  { ...theme('blizzard', 'Blizzard', 'White and silver, driven flat. Nothing stands still in it.', ['#ffffff', '#dfe8f2', '#a9b8c8', '#f2f7ff'], {
+    act: { sign: 'snow', manner: 1, with: ['motes', 'sparks'] },
+    breath: 0.5, flow: 2.2, body: 0.85,
+    shell: { level: 1.3, reach: 1.2, flame: 0.4 },
+    halo: { level: 0.9, size: 1.1 },
+    rays: { level: 0, from: 1 },
+    ribbons: { level: 0, from: 1 },
+    motes: { level: 1.6, count: 260, rise: 0.7, size: 1.2, swirl: 3.4, twinkle: 0.2, fall: 1, flake: 0.7 },
+    streams: { level: 0, from: 1 },
+    rings: { level: 1, dashes: 0, spin: 0.6 },
+    sparks: { count: 140, speed: 1.9, crackle: 0.4 },
+  }), universe: 'winter', frost: { kind: 'rime', level: 1 } },
+  { ...theme('solstice', 'Winter Solstice', 'Violet and blue under a low sun in its ring of ice. The longest night, and the turn of it.', ['#c9b8ff', '#6f6bff', '#ffd9f2', '#3fa0ff', '#f4eeff'], {
+    act: { sign: 'solstice', manner: 0, with: ['motes', 'rings'] },
+    breath: 0.1, flow: 0.45, body: 0.6,
+    shell: { level: 0.9, reach: 1.2, flame: 0.1 },
+    halo: { level: 1.1, size: 1.3 },
+    rays: { level: 0.4, from: 0.6, count: 8, sharp: 5 },
+    ribbons: { level: 0, from: 1 },
+    motes: { level: 1, count: 220, rise: 0.08, size: 1.1, swirl: 0.3, twinkle: 1.2, flake: 0.3 },
+    streams: { level: 0, from: 1 },
+    rings: { level: 0.9, dashes: 90, spin: 0.06 },
+    sparks: { level: 0.3, count: 40, speed: 0.4 },
+  }), universe: 'winter', frost: { kind: 'aurora', level: 0.6 } },
 ]
 
 export const themeById = Object.fromEntries(THEMES.map((t) => [t.id, t])) as Record<string, AuraTheme>

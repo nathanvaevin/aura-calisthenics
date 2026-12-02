@@ -9,7 +9,7 @@ import { Color, Vector3 } from 'three'
 import { exerciseById } from '@/domain/catalog'
 import { AuraField } from './aura/field'
 import { levelOf, type AuraMode } from './aura/director'
-import { themeById, THEMES, type ThemeTuning } from './aura/themes'
+import { FROSTS, themeById, THEMES, type ThemeTuning } from './aura/themes'
 import { activationOf, CHANNELS, SLOTS, slotOf, type Channel, type MuscleRoles } from './body/muscles'
 import type { CharacterId } from './body/skeleton'
 import { createActor, type Actor } from './character'
@@ -63,6 +63,8 @@ interface Performer {
   lastPhase: number
   /** How far this performer's Aura turns the body itself into sky at full strength. */
   cosmos: number
+  /** How far its Aura freezes the body at full strength (`AuraTheme.frost`). */
+  frost: number
   /** The equipment this performer is on. */
   props: Group | null
 }
@@ -122,7 +124,7 @@ export class Player {
       this.stage.add(actor.group)
       const field = new AuraField(actor)
       this.stage.add(field.group, field.world)
-      const p: Performer = { spec, actor, field, motion: null, pose: emptyPose(), base: new Float32Array(SLOTS), target: new Float32Array(SLOTS), lastPhase: 0, cosmos: 0, props: null }
+      const p: Performer = { spec, actor, field, motion: null, pose: emptyPose(), base: new Float32Array(SLOTS), target: new Float32Array(SLOTS), lastPhase: 0, cosmos: 0, frost: 0, props: null }
       this.apply(p, spec)
       // Each performer has their own equipment, sized to them.
       const props = p.motion?.props?.(actor.rig.body)
@@ -196,15 +198,22 @@ export class Player {
     if (spec.muscles === 'exercise' && ex) p.base.set(activationOf(ex, p.motion?.detail))
     else if (spec.muscles && spec.muscles !== 'exercise') p.base.set(activationOf(spec.muscles))
     p.actor.setStyle(spec.style)
-    const glow = new Color(spec.glow ?? MUSCLE_COLOUR)
+    const theme = themeById[spec.aura.theme] ?? THEMES[0]
+    // An Aura may give working muscles a colour of its own (a warm one among the cold).
+    const glow = new Color(theme.muscle ?? spec.glow ?? MUSCLE_COLOUR)
     p.actor.look.glowA.value.copy(glow)
     p.actor.look.glowB.value.copy(glow).lerp(new Color(0xffffff), 0.72)
-    const theme = themeById[spec.aura.theme] ?? THEMES[0]
     p.field.setTheme(theme, spec.aura.tuning)
     p.actor.look.hairGlow.value.set(theme.palette[0])
     p.cosmos = theme.cosmos ?? 0
     p.actor.look.cosmosA.value.set(theme.palette[1] ?? theme.palette[0])
     p.actor.look.cosmosB.value.set(theme.palette[3] ?? theme.palette[0])
+    // Winter: which way this Aura turns the body, and in which colours. How far follows the Aura, below.
+    p.frost = theme.frost?.level ?? 0
+    p.actor.look.winter.value = theme.frost ? 1 + FROSTS.indexOf(theme.frost.kind) : 0
+    p.actor.look.frostA.value.set(theme.palette[0])
+    p.actor.look.frostB.value.set(theme.palette[1] ?? theme.palette[0])
+    p.actor.look.frostC.value.set(theme.palette[2] ?? theme.palette[0])
     // Where the stage burns behind the figure, the light it throws on the body's edge is the Aura's colour while one is shown.
     const style = styleOf(spec.style)
     if (style.stage.sun?.follows) p.actor.look.rimColor.value.set(spec.aura.mode !== 'off' ? theme.palette[0] : style.rimColour)
@@ -355,6 +364,9 @@ export class Player {
       // A body that becomes sky does so as the Aura rises, and goes back as it settles.
       const sky = p.actor.look.cosmos
       sky.value += (p.cosmos * Math.min(1, level * 1.6) - sky.value) * (dt > 0 ? 1 - Math.exp(-dt * 4) : 1)
+      // A body that freezes over does so the same way: with the Aura, and it thaws as the Aura settles.
+      const ice = p.actor.look.frost
+      ice.value += (p.frost * Math.min(1, level * 1.5) - ice.value) * (dt > 0 ? 1 - Math.exp(-dt * 3) : 1)
       p.actor.look.clock.value += dt
       // Hair that takes the colour of the Aura turns with it.
       if (p.actor.style.hairGlow) {

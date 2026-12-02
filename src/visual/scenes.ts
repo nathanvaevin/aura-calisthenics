@@ -15,8 +15,8 @@
  */
 import type { StageLook } from './styles'
 
-export type StageKey = 'aura' | 'power' | 'power-light' | 'iron'
-export const stageKeyOf = (universe: 'aura' | 'power' | 'iron', variant?: string): StageKey => (universe === 'power' && variant === 'light' ? 'power-light' : universe)
+export type StageKey = 'aura' | 'power' | 'power-light' | 'iron' | 'winter'
+export const stageKeyOf = (universe: 'aura' | 'power' | 'iron' | 'winter', variant?: string): StageKey => (universe === 'power' && variant === 'light' ? 'power-light' : universe)
 
 /** What each stage calls having no scene at all. */
 export const PLAIN: Record<StageKey, { name: string; line: string; swatch: [string, string] }> = {
@@ -24,6 +24,7 @@ export const PLAIN: Record<StageKey, { name: string; line: string; swatch: [stri
   power: { name: 'Burning sun', line: 'Fire at your back.', swatch: ['#ff7d1f', '#06080c'] },
   'power-light': { name: 'Red sun', line: 'A red sun on paper.', swatch: ['#e4502e', '#e9e7e2'] },
   iron: { name: 'Black room', line: 'One hard light.', swatch: ['#3a2a20', '#090807'] },
+  winter: { name: 'Clear night', line: 'Cold, dark and still. Nothing but you.', swatch: ['#1c2c4a', '#060a14'] },
 }
 
 export interface SceneDef {

@@ -35,6 +35,9 @@ const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, M
 
 const text = (v: string | undefined) => orNull(v?.slice(0, 40))
 
+/** Universes whose form and finish are not columns yet: the choice stays on the device until a database step adds them. */
+const DEVICE_ONLY = ['winter'] as const
+
 /** An athlete's personal style as flat columns: each is compared and merged on its own. */
 function styleRow(p: Personal): Row {
   return {
@@ -276,6 +279,12 @@ export function build(set: RowSet, uid: string, prev: Synced): Synced {
       // What the device holds is kept as it is while it says the same thing, parts left to their default included.
       next.privacy = was && same(privacyOf(was), privacy) ? was.privacy : privacy
       const style = styleFromRow(identity)
+      // A universe the database has no columns for yet (a seasonal one still being prepared) keeps the choice made on this device.
+      const mine = was ? personalOf(was) : null
+      if (mine) for (const u of DEVICE_ONLY) {
+        if (mine.forms[u]) style.forms[u] = mine.forms[u]
+        if (mine.finishes[u]) style.finishes[u] = mine.finishes[u]
+      }
       next.style = was && same(personalOf(was), style) ? was.style : style
     }
     athletes[id] = keep(was, next)

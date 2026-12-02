@@ -13,13 +13,15 @@ const POSTERS = [
   { file: 'power', uni: 'power', form: 'ignition', scene: 'ring' },
   { file: 'power-light', uni: 'power', variant: 'light', form: 'ignition', scene: 'ring-ink' },
   { file: 'iron', uni: 'iron', form: 'pressure', scene: 'pit' },
+  { file: 'winter', uni: 'winter', form: 'frostbite' },
 ].filter((p) => !ONLY.length || ONLY.includes(p.file) || ONLY.includes(p.uni))
 
 mkdirSync(OUT, { recursive: true })
 const browser = await chromium.launch({ channel: 'chrome', headless: true, args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] })
 const page = await browser.newPage({ viewport: { width: 600, height: 810 } })
 for (const p of POSTERS) for (const who of ['male', 'female']) {
-  const q = new URLSearchParams({ uni: p.uni, theme: p.form, who, scene: p.scene, level: '0.5', margin: '1.02', az: '0', zoom: '0.92', at: '2.5' })
+  const q = new URLSearchParams({ uni: p.uni, theme: p.form, who, level: '0.5', margin: '1.02', az: '0', zoom: '0.92', at: '2.5' })
+  if (p.scene) q.set('scene', p.scene)
   if (p.variant) q.set('var', p.variant)
   await page.goto(`${BASE}scripts/stage.html?${q}`)
   await page.waitForFunction(() => window.__ready, null, { timeout: 30000 })

@@ -8,7 +8,7 @@ import { useIsAdmin, useMe } from '@/data/hooks'
 import { useStore } from '@/data/store'
 import { useCloud } from '@/data/cloud'
 import { performerOf } from '@/theme/cast'
-import { completion, isReleased, personalOf, STEPS, type Step } from '@/theme/personal'
+import { completion, isReleased, personalOf, STEPS, type Step, STARTS_OFF } from '@/theme/personal'
 import { THEME_IDS, THEMES, UNIVERSES, posterOf, type ThemeId } from '@/theme/themes'
 import { ThemeContext, usePersonalTheme, useVoice, useWearing } from '@/theme/useTheme'
 import { say } from '@/theme/voice'
@@ -148,7 +148,8 @@ function ThemeStep({ value, onChange, released, admin, character }: { value: The
   const tones = useStore((s) => s.settings.tones)
   return (
     <div className="grid gap-3.5 sm:grid-cols-2">
-      {THEME_IDS.map((id, i) => {
+      {/* A theme that starts switched off (a seasonal one) is not listed at all until it is with athletes. */}
+      {THEME_IDS.filter((id) => isReleased(id, released, admin) || !STARTS_OFF.includes(THEMES[id].universe)).map((id, i) => {
         const t = THEMES[id]
         const u = UNIVERSES[t.universe]
         const open = isReleased(id, released, admin)

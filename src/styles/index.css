@@ -101,6 +101,81 @@
   --eyebrow-tracking: 0.14em;
 }
 
+/* Winter Wonderland: a clear night over snow. The type and shapes of the original Aura; its own colours and its own sky. */
+[data-theme='winter'] {
+  color-scheme: dark;
+  --bg: #060a14;
+  --bg-2: #0a0f1c;
+  --surface: #0e1524;
+  --surface-2: #151e31;
+  --surface-3: #1f2a42;
+  --line: rgba(214, 236, 255, 0.085);
+  --line-strong: rgba(214, 236, 255, 0.2);
+  --text: #eef6ff;
+  --text-2: rgba(238, 246, 255, 0.68);
+  --text-3: rgba(238, 246, 255, 0.44);
+  /* Frost: the first of its four. Berry, Pine and Candle are further down. */
+  --accent: #a9dcff;
+  --accent-fill: linear-gradient(180deg, #d6f1ff, #9fd4f5);
+  --accent-ink: #071421;
+  --dot: #a9dcff;
+  --good: #8fe0b4;
+  --warn: #ffb37a;
+
+  --d-handstand: #ffd98a;
+  --d-pull: #7fb8ff;
+  --d-push: #ff8f7a;
+  --d-core: #bfa8ff;
+  --d-legs: #a8e08a;
+  --d-mobility: #6fe0cf;
+
+  --aura-blend: screen;
+  --aura-opacity: 0.66;
+  --aura-core: rgba(240, 250, 255, 0.92);
+  --aura-core-level: 1;
+  --shadow-pop: 0 24px 60px -20px rgba(0, 4, 14, 0.8);
+
+  --display: 'Instrument Serif', 'Iowan Old Style', Georgia, serif;
+  --display-weight: 400;
+  --display-style: normal;
+  --display-case: none;
+  --display-tracking: -0.012em;
+  --display-leading: 0.98;
+  --label: var(--font-sans);
+  --label-weight: 550;
+  --label-style: normal;
+  --label-case: none;
+  --label-tracking: -0.005em;
+  --label-size: 1;
+  --r-card: 22px;
+  --r-pill: 999px;
+  --r-field: 14px;
+  --stage: #060a14;
+  --stage-ink: rgba(255, 255, 255, 0.45);
+
+  /* Northern light low over the top of the page, a cold glow under it, and a few flakes of snow that do not move. */
+  --glow:
+    radial-gradient(70% 30% at 28% -6%, rgba(111, 255, 190, 0.1), transparent 70%),
+    radial-gradient(70% 34% at 78% -8%, rgba(150, 120, 255, 0.11), transparent 72%),
+    radial-gradient(90% 46% at 50% -8%, color-mix(in oklab, var(--accent) 10%, transparent), transparent 70%),
+    radial-gradient(60% 40% at 0% 100%, rgba(80, 150, 255, 0.05), transparent 70%);
+  --glow-over:
+    radial-gradient(1.4px 1.4px at 12% 18%, rgba(255, 255, 255, 0.7), transparent 100%),
+    radial-gradient(1.2px 1.2px at 31% 62%, rgba(255, 255, 255, 0.5), transparent 100%),
+    radial-gradient(1.6px 1.6px at 58% 27%, rgba(255, 255, 255, 0.6), transparent 100%),
+    radial-gradient(1.1px 1.1px at 74% 71%, rgba(255, 255, 255, 0.45), transparent 100%),
+    radial-gradient(1.5px 1.5px at 88% 14%, rgba(255, 255, 255, 0.65), transparent 100%),
+    radial-gradient(1.2px 1.2px at 45% 88%, rgba(255, 255, 255, 0.4), transparent 100%),
+    radial-gradient(1.3px 1.3px at 6% 79%, rgba(255, 255, 255, 0.5), transparent 100%),
+    radial-gradient(1.1px 1.1px at 93% 52%, rgba(255, 255, 255, 0.45), transparent 100%);
+  --glow-mask: none;
+  --glow-over-opacity: 0.55;
+  --glow-over-blend: normal;
+  --card-bg: var(--surface);
+  --card-line: var(--line);
+  --eyebrow-tracking: 0.14em;
+}
+
 [data-theme='light'] {
   color-scheme: light;
   --bg: #f3f0e9;
@@ -444,6 +519,28 @@
   --accent: #a9b8c6;
   --accent-fill: #a9b8c6;
   --accent-ink: #0d1217;
+}
+
+[data-theme='winter'][data-tone='berry'],
+[data-tone='berry'] [data-theme='winter'] {
+  --accent: #ff8f8a;
+  --accent-fill: linear-gradient(180deg, #ff8f8a, #e8514f);
+  --accent-ink: #240606;
+  --dot: #ff8f8a;
+}
+[data-theme='winter'][data-tone='pine'],
+[data-tone='pine'] [data-theme='winter'] {
+  --accent: #8fe0b0;
+  --accent-fill: linear-gradient(180deg, #9be8b8, #5fc48e);
+  --accent-ink: #06170d;
+  --dot: #8fe0b0;
+}
+[data-theme='winter'][data-tone='candle'],
+[data-tone='candle'] [data-theme='winter'] {
+  --accent: #ffd98a;
+  --accent-fill: linear-gradient(180deg, #ffe2a6, #f2bd62);
+  --accent-ink: #201402;
+  --dot: #ffd98a;
 }
 
 /* ── Base ───────────────────────────────────────────────────────────── */

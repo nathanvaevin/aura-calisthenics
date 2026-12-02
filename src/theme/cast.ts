@@ -11,7 +11,8 @@ import { styleOf } from '@/visual/styles'
 import { THEMES, THEME_IDS, UNIVERSES, type ThemeId, type UniverseId } from './themes'
 
 /** The colour working muscles light up in. */
-export const MUSCLE_GLOW: Record<UniverseId, string> = { aura: '#ff2f8f', power: '#e0245e', iron: '#e3261c' }
+/** Winter's is the blue-white of ice lit from inside; one of its Auras brings a warm colour of its own (`AuraTheme.muscle`). */
+export const MUSCLE_GLOW: Record<UniverseId, string> = { aura: '#ff2f8f', power: '#e0245e', iron: '#e3261c', winter: '#4fd2ff' }
 
 /** `theme` says which rendition of the universe is shown, where a universe has two (Goku and Goku Light). */
 export type Look = Pick<Wearing, 'universe' | 'character' | 'form' | 'finish' | 'intensity' | 'scene'> & { theme?: ThemeId }

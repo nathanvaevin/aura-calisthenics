@@ -14,11 +14,11 @@
       try {
         var s = JSON.parse(localStorage.getItem('aura:v1') || '{}');
         var t = s && s.state && s.state.settings && s.state.settings.theme;
-        if (t === 'light' || t === 'dark' || t === 'power' || t === 'power-light' || t === 'iron') {
+        if (t === 'light' || t === 'dark' || t === 'power' || t === 'power-light' || t === 'iron' || t === 'winter') {
           document.documentElement.dataset.theme = t;
           document.documentElement.dataset.scheme = t === 'light' || t === 'power-light' ? 'light' : 'dark';
         }
-        var u = t === 'power' || t === 'power-light' ? 'power' : t === 'iron' ? 'iron' : 'aura';
+        var u = t === 'power' || t === 'power-light' ? 'power' : t === 'iron' ? 'iron' : t === 'winter' ? 'winter' : 'aura';
         var c = s && s.state && s.state.settings && s.state.settings.tones && s.state.settings.tones[u];
         if (typeof c === 'string' && /^[a-z]+$/.test(c) && location.pathname.indexOf('/assess/') !== 0) document.documentElement.dataset.tone = c;
         if (s && s.state && s.state.settings && s.state.settings.size === 'large') document.documentElement.dataset.size = 'large';

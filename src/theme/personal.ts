@@ -86,8 +86,13 @@ export function unlockProgress(u: Unlock, s: Standing): number {
 /** Every universe is with athletes unless an administrator switches it off (the owner's choice, 2026-11-25). */
 export type Released = Partial<Record<UniverseId, boolean>>
 
-export const isReleased = (theme: ThemeId, released: Released, admin: boolean) =>
-  THEMES[theme].universe === 'aura' || admin || released[THEMES[theme].universe] !== false
+/** A universe added since then starts switched off, and is with athletes only once the owner has looked at it and switched it on. */
+export const STARTS_OFF: UniverseId[] = ['winter']
+
+/** Whether athletes have a universe: the owner's switch, or where it has not been touched, how the universe starts. */
+export const universeOn = (universe: UniverseId, released: Released) => universe === 'aura' || (released[universe] ?? !STARTS_OFF.includes(universe))
+
+export const isReleased = (theme: ThemeId, released: Released, admin: boolean) => admin || universeOn(THEMES[theme].universe, released)
 
 export interface Wearing {
   theme: ThemeId

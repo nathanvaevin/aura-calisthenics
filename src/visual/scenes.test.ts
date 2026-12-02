@@ -23,7 +23,9 @@ describe('the places a character can stand in', () => {
   })
 
   it('every theme has a stage, every stage a plain look and something to choose', () => {
-    for (const id of THEME_IDS) expect(STAGES).toContain(stageKeyOf(THEMES[id].universe, THEMES[id].variant))
+    // The winter stage has its plain look only, until its places are made (the next stage of Winter Wonderland): it is not in STAGES yet.
+    for (const id of THEME_IDS) expect([...STAGES, 'winter']).toContain(stageKeyOf(THEMES[id].universe, THEMES[id].variant))
+    expect(PLAIN.winter.name.length).toBeGreaterThan(2)
     for (const stage of STAGES) {
       expect(PLAIN[stage].name.length).toBeGreaterThan(2)
       expect(scenesOn(stage).length, stage).toBeGreaterThan(0)
@@ -46,7 +48,7 @@ describe('the places a character can stand in', () => {
     for (const stage of STAGES) {
       const list = scenesOn(stage)
       const own = list.filter((s) => s.signature).map((s) => s.id)
-      expect(own, stage).toEqual({ aura: ['outside', 'inside'], power: ['ring'], 'power-light': ['ring-ink'], iron: ['pit'] }[stage])
+      expect(own, stage).toEqual({ aura: ['outside', 'inside'], power: ['ring'], 'power-light': ['ring-ink'], iron: ['pit'], winter: [] as string[] }[stage])
       expect(list.slice(0, own.length).map((s) => s.id), stage).toEqual(own)
       // Made for that one character: not offered on another's stage.
       for (const s of list) if (s.signature) expect(Object.keys(s.on)).toEqual([stage])

@@ -122,6 +122,19 @@ export const STYLES: Record<UniverseId, CharacterStyle> = {
       floor: { colour: '#b9a48e', shadow: 0.62 },
     },
   },
+  // Winter: the Aura character by a cold blue light, as on a clear night over snow. A little smoother than stone, so ice and frost read on it.
+  winter: {
+    universe: 'winter', build: 'aura', shading: 'studio', outline: 0, outlineColour: '#000000',
+    cloth: '#101622', roughness: 0.34, metalness: 0.36, rim: 0.3, rimColour: '#bfe6ff', hairGlow: false, headroom: 0.22,
+    stage: {
+      backdrop: '#060a14',
+      key: { colour: '#f2f8ff', power: 2.1, from: [1.6, 4.2, 3.2] },
+      rims: [{ colour: '#8fd0ff', power: 1.8 }, { colour: '#c9b8ff', power: 1.2 }],
+      fill: { sky: '#cfe4ff', ground: '#0e1626', power: 0.36 },
+      room: 0.42, exposure: 1.05,
+      floor: { colour: '#9fd0ff', shadow: 0.42 },
+    },
+  },
 }
 
 /** What the athlete chose about the look: which universe, and the colours of its finish. */

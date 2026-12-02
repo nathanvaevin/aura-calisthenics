@@ -336,3 +336,42 @@ Every stage also keeps its own plain look (Studio, Burning sun, Red sun, Black r
 **Theme pictures** (`npm run posters`) show each theme as it is first worn: its default place, first finish and poster form, at rest. Rendered again whenever one of those changes.
 
 **Honest limits.** Painted by rule, so stylised and simple next to a painted picture: the blossom is a line of heaps, the halls are boxes; the seven earlier places are plainer than the signature ones. The crowd is one figure varied. No depth between layers (the far ridge does not slide against the near woods as you turn). Seen on a computer only: what it costs a phone's graphics chip has not been measured there; the World ring is the heaviest. Adding a place: an entry in `scenes.ts`, a branch in `backdrop.ts`, then look at it on each of its stages, from all round, and behind the workout screen.
+
+## 15 · Winter Wonderland: a seasonal universe
+
+Added 2026-12-02, from the owner's brief. It is built in stages; this section says what exists and what does not.
+
+**What it is.** A fourth universe, `winter`, and a sixth theme on it (*Winter Wonderland*), added the way the others were: an entry in `src/theme/themes.ts`, a block of tokens and three tone blocks in `index.css`, a style and a stage in `src/visual/styles.ts`, Aura themes in `aura/themes.ts`. Nothing existing was changed to make room for it. Its character is the **Aura master character** (`build: 'aura'`, the same two files) in a colder light, with three finishes of its own (Glacier, Snow, Midnight). It shares the original theme's type and voice.
+
+**Who has it.** Nobody but the owner. A universe added after 2026-11-25 starts switched off (`STARTS_OFF` in `src/theme/personal.ts`): athletes are not offered the theme, it is not listed, and a stored choice of it shows the original theme. Studio → Characters → Winter has the switch. Official assessments are untouched by it.
+
+**The eight winter Auras** (stage one, built). Each is data in `aura/themes.ts`, with a sign for its activation and its own way of turning the body:
+
+| Aura | Mood | Its activation (the sign) | What the body becomes | From |
+| --- | --- | --- | --- | --- |
+| Frostbite | intense, frozen | `frost`: shards of ice thrown out and frozen | `crystal`: facets of clear ice | the start |
+| Snowstorm | cold, moving | `snow`: snow on a turning wind, flakes falling | `rime`: hoar frost settling, glitter | the start |
+| Christmas Spirit | warm, festive | `hearth`: a warm light, a garland of lights lit one by one, a star | `lights`: small lights in gold, red and green | the start |
+| Northern Lights | mystical | `aurora` (manner 1): three curtains across the sky | `aurora`: bands of light flowing through it | 3 skills |
+| Crystal Ice | exact, clear | `crystal`: a six-armed snow crystal grown arm by arm | `crystal` | Aura class 2 |
+| Winter Solstice | mystical | `solstice`: a low sun in its ring of ice, mock suns, a pillar | `aurora` | Aura class 3 |
+| Blizzard | intense | `snow` (manner 1): driven flat, a white-out | `rime` | Aura class 5 |
+| Frozen Galaxy | cosmic | `galaxy` (manner 1) | a night sky (`cosmos`), as Zeno | Aura class 7 |
+
+Three are given from the start, where every other universe gives one: a cold one, a snowy one and a warm one, so that two beginners need not look alike. That is my choice to propose; the unlocks read the scoring and never feed it.
+
+**How a winter Aura turns the body** (`AuraTheme.frost`, the body shader in `character.ts`). Like `cosmos`, it rises with the Aura and goes back as it settles, and it spreads in patches from the edge of the figure inward rather than fading in evenly. Four kinds (`FROSTS`): `crystal` (facets from a 3D cell pattern, each catching the light at its own angle, bright cracks), `rime` (matt white where a surface faces up, with glitter), `aurora` (moving bands in the Aura's colours, dark between them), `lights` (the body keeps its colour and small lights come on over it).
+
+**Working muscles under a winter Aura.** Still the exercise library's activation and nothing else (§4): the same slots, the same levels, both characters alike. What changes is how a lit muscle is *drawn*, by the Aura worn, whether or not the Aura itself is shown: under `crystal` and `rime` the muscle crystallises into facets with light in the cracks and frost creeping past its edge; under `aurora` light flows through it in bands; under `lights` small lights come on across it. The colour is the universe's (an ice blue, `MUSCLE_GLOW.winter`) unless the Aura brings one (`AuraTheme.muscle`: Christmas Spirit's is a warm gold).
+
+**Snow.** The particles of an Aura (`motes`) can now fall instead of rise (`fall`) and be drawn as six-armed flakes (`flake`). They join a burst only, as every loose component does: at rest a winter Aura is still its outline, its field, and what it has made of the body.
+
+**Seen.** Each Aura rendered in four states on the male character (working muscles with the Aura off, Full Aura, and two moments of an activation), and Christmas Spirit on the female character in the Character Studio; an exercise on the winter stage. Found and corrected while looking: the Northern Lights' curtains were too faint (they now have a manner of their own), and the Blizzard's streaks lined up in columns.
+
+**Not built yet** (the rest of the brief, in the order I propose):
+1. **Places**: the North Pole, a Christmas penthouse, an alpine retreat, a frozen kingdom, a Christmas village, a winter forest, with their own movement (snow, smoke, firelight, northern lights). Until then the winter stage has only its plain look (*Clear night*), which a test notes.
+2. **Accessories**: hats, antlers, scarves, mittens, boots, earmuffs and the rest, as parts of the character files that can be worn one by one. This is new geometry on both characters and a new choice to store; it is the largest part.
+3. **Small things**: transitions between places and Auras, presents and ornaments, the voice of the theme.
+
+**Honest limits.** The Auras were judged from stills, not on a phone, and never timed for speed (the ice pattern costs 27 samples a pixel on the body while a winter Aura is worn; `keepPace` relieves the place, not the body). The form and finish chosen in winter stay on the device: the database has no columns for them yet, and a step will add them before athletes get the theme. Everything here is the owner's to accept or change before anyone else sees it.
+

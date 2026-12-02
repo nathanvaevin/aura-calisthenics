@@ -36,6 +36,12 @@ export const TONES: Record<UniverseId, Tone[]> = {
     { id: 'bronze', name: 'Bronze', fill: { iron: '#cf8a4a' } },
     { id: 'steel', name: 'Steel', fill: { iron: '#a9b8c6' } },
   ],
+  winter: [
+    { id: 'frost', name: 'Frost', fill: { winter: 'linear-gradient(180deg, #d6f1ff, #9fd4f5)' } },
+    { id: 'berry', name: 'Berry', fill: { winter: 'linear-gradient(180deg, #ff8f8a, #e8514f)' } },
+    { id: 'pine', name: 'Pine', fill: { winter: 'linear-gradient(180deg, #9be8b8, #5fc48e)' } },
+    { id: 'candle', name: 'Candle', fill: { winter: 'linear-gradient(180deg, #ffe2a6, #f2bd62)' } },
+  ],
 }
 
 export type Tones = Partial<Record<UniverseId, string>>

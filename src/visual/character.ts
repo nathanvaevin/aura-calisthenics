@@ -53,6 +53,16 @@ export interface Look {
   /** Hair that takes the colour of the Aura: the colour, and how far it has turned. */
   hairGlow: { value: Color }
   hairCharge: { value: number }
+  /**
+   * Winter (`AuraTheme.frost`). `winter`: which way this Aura changes the body, 0 for none, else 1 + its place in
+   * `FROSTS`; it also decides how working muscles are drawn, Aura shown or not. `frost`: how far the body has
+   * turned, 0 to 1, rising with the Aura. Its three colours are the Aura's first three.
+   */
+  winter: { value: number }
+  frost: { value: number }
+  frostA: { value: Color }
+  frostB: { value: Color }
+  frostC: { value: Color }
 }
 
 const VERT_DECL = /* glsl */ `
@@ -96,6 +106,20 @@ float skyStars(vec3 p, float cells, float share, float size) {
 }
 uniform sampler2D uLogo;
 uniform vec4 uLogoRect;
+uniform float uWinter, uFrost;
+uniform vec3 uFrostA, uFrostB, uFrostC;
+// Ice in facets: how near this point is to the crack between two of them (0 on the crack), and a number of its own for the facet it is in.
+vec2 iceCells(vec3 p) {
+  vec3 i = floor(p), f = fract(p);
+  float d1 = 8.0, d2 = 8.0, id = 0.0;
+  for (int x = -1; x <= 1; x++) for (int y = -1; y <= 1; y++) for (int z = -1; z <= 1; z++) {
+    vec3 g = vec3(float(x), float(y), float(z));
+    vec3 o = vec3(skyHash(i + g + 1.3), skyHash(i + g + 5.1), skyHash(i + g + 9.7));
+    float d = length(g + o - f);
+    if (d < d1) { d2 = d1; d1 = d; id = skyHash(i + g + 2.2); } else if (d < d2) d2 = d;
+  }
+  return vec2(d2 - d1, id);
+}
 `
 const FRAG_MAIN = /* glsl */ `
 {
@@ -113,6 +137,26 @@ const FRAG_MAIN = /* glsl */ `
   roughnessFactor = mix(roughnessFactor, 0.8, saturate(lit));
   metalnessFactor *= 1.0 - saturate(lit);
   totalEmissiveRadiance += uGlowA * lit * (0.3 + 0.5 * fres) + uGlowB * (edge * 0.7 + lit * fres * 0.5);
+  // Under a winter Aura the working muscle is not only lit: it turns, each Aura its own way.
+  if (uWinter > 0.5 && level > 0.004) {
+    if (uWinter < 2.5) {
+      // Ice: the muscle crystallises into facets, with light in the cracks between them, and frost creeps out past its edge.
+      vec2 c = iceCells(vRest * 30.0);
+      float crack = smoothstep(0.09, 0.0, c.x);
+      totalEmissiveRadiance += (uGlowB * crack * 1.15 + uGlowA * (c.y - 0.5) * 0.55) * lit;
+      diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * (0.68 + 0.64 * c.y) + vec3(0.14) * crack, saturate(lit));
+      float creep = skyNoise(vRest * 46.0) * skyNoise(vRest * 17.0 + 3.0);
+      totalEmissiveRadiance += uGlowB * edge * smoothstep(0.1, 0.36, creep) * 1.1;
+    } else if (uWinter < 3.5) {
+      // Northern light: it flows through the muscle in bands.
+      float flow = 0.5 + 0.5 * sin(vRest.y * 26.0 + skyNoise(vRest * 7.0 + vec3(0.0, uClock * 0.4, 0.0)) * 6.0 - uClock * 2.2);
+      totalEmissiveRadiance += mix(uFrostB, uFrostC, flow) * lit * (0.2 + 0.8 * flow);
+    } else {
+      // Lights: small ones come on across the muscle.
+      float pts = skyStars(vRest, 46.0, 0.5, 0.3) + skyStars(vRest + 2.3, 24.0, 0.35, 0.3);
+      totalEmissiveRadiance += mix(uGlowB, vec3(1.0), 0.4) * pts * lit * 2.2;
+    }
+  }
   // Base: a quiet rim of light. Charge: the body itself glows.
   totalEmissiveRadiance += uRimColor * fres * min(uRim, 0.6) * mix(1.0, 0.35, uCloth);
   // A drawn body keeps its colours: the charge shows at its edge only.
@@ -188,6 +232,43 @@ if (uCosmos > 0.001) {
   vec3 night = sky + vec3(1.0, 0.97, 1.0) * stars * 2.4 + mix(uCosmosA, vec3(1.0), 0.8) * rim * 1.1;
   outgoingLight = mix(outgoingLight, night, uCosmos);
 }
+// Winter: the body itself turns as the Aura rises. It spreads in patches, from the edges of the figure inward.
+if (uWinter > 0.5 && uFrost > 0.001) {
+  vec3 p = vRest;
+  vec3 V = normalize(vViewPosition);
+  float fresW = pow(1.0 - saturate(dot(normal, V)), 2.6);
+  float patches = skyNoise(p * 7.0) * 0.6 + skyNoise(p * 19.0 + 4.0) * 0.4;
+  float cover = smoothstep(0.0, 0.3, uFrost * 1.4 - (1.0 - patches) * 0.9 + fresW * 0.35) * (1.0 - 0.55 * uCloth);
+  vec3 turned = outgoingLight;
+  if (uWinter < 1.5) {
+    // Crystal: clear ice in facets. Each catches the light at its own angle; the cracks and the edge of the figure are bright.
+    vec2 c = iceCells(p * 20.0);
+    float crack = smoothstep(0.07, 0.0, c.x);
+    vec3 tilt = normalize(normal + (vec3(skyHash(vec3(c.y * 91.0)), skyHash(vec3(c.y * 47.0 + 3.0)), skyHash(vec3(c.y * 13.0 + 7.0))) - 0.5) * 0.9);
+    float glint = pow(saturate(dot(tilt, normalize(V + vec3(0.3, 0.8, 0.4)))), 26.0);
+    float facing = 0.5 + 0.5 * saturate(dot(tilt, normalize(vec3(0.3, 0.8, 0.5))));
+    turned = mix(uFrostB * 0.4, uFrostA * 0.82, c.y) * facing + vec3(1.0) * (crack * 0.5 + glint * 1.7) + mix(uFrostA, vec3(1.0), 0.6) * fresW * 1.2;
+  } else if (uWinter < 2.5) {
+    // Rime: hoar frost settles where a surface faces up, fine-grained and matt, and glitters.
+    float settled = smoothstep(-0.25, 0.55, normal.y + patches - 0.5);
+    float grain = skyNoise(p * 95.0);
+    float glitter = skyStars(p, 90.0, 0.5, 0.3) + skyStars(p + 3.3, 44.0, 0.3, 0.3);
+    vec3 white = mix(uFrostB, vec3(1.0), 0.72) * (0.7 + 0.3 * grain);
+    turned = mix(outgoingLight * 0.62 + uFrostB * 0.12, white, settled) + vec3(1.0) * glitter * 1.9 + mix(uFrostA, vec3(1.0), 0.5) * fresW * 0.9;
+  } else if (uWinter < 3.5) {
+    // Northern light: bands of it move through the body, which goes dark between them.
+    float wave = skyNoise(p * 4.0 + vec3(0.0, uClock * 0.25, 0.0));
+    float bandA = 0.5 + 0.5 * sin(p.y * 15.0 + wave * 6.0 - uClock * 1.4);
+    float bandB = 0.5 + 0.5 * sin(p.y * 6.0 - wave * 4.0 + uClock * 0.6 + 1.7);
+    vec3 light = mix(mix(uFrostA, uFrostB, bandB), uFrostC, pow(bandA, 3.0) * 0.6);
+    turned = outgoingLight * 0.3 + light * (0.2 + 0.75 * pow(bandA, 1.6)) + mix(light, vec3(1.0), 0.5) * fresW * 1.3;
+  } else {
+    // Lights: the body keeps its own colour, warmed, and small lights come on over it in the Aura's three colours.
+    float l1 = skyStars(p, 34.0, 0.3, 0.3), l2 = skyStars(p + 3.1, 34.0, 0.3, 0.3), l3 = skyStars(p + 7.4, 34.0, 0.3, 0.3);
+    turned = outgoingLight * 0.9 + uFrostA * 0.16 + (uFrostA * l1 + uFrostB * l2 * 1.3 + uFrostC * l3 * 1.3) * 2.6 + uFrostA * fresW * 0.8;
+  }
+  outgoingLight = mix(outgoingLight, turned, cover * 0.94);
+}
 `
 
 let shadow: MeshDepthMaterial | null = null
@@ -212,6 +293,7 @@ function material(kind: Kind, look: Look, logo: { x: number; y: number; width: n
     Object.assign(shader.uniforms, {
       uAct: { value: look.act }, uMuscle: look.muscle, uGlowA: look.glowA, uGlowB: look.glowB,
       uCharge: look.charge, uChargeColor: look.chargeColor, uRim: look.rim, uRimColor: look.rimColor, uShadeTint: look.shadeTint, uDeep: look.deep, uCosmos: look.cosmos, uClock: look.clock, uCosmosA: look.cosmosA, uCosmosB: look.cosmosB,
+      uWinter: look.winter, uFrost: look.frost, uFrostA: look.frostA, uFrostB: look.frostB, uFrostC: look.frostC,
       uCloth: { value: kind === 'cloth' || kind === 'accent' ? 1 : 0 },
       uShade: look.shade, uHair: { value: kind === 'hair' ? 1 : 0 }, uHairGlow: look.hairGlow, uHairCharge: look.hairCharge,
       uLogo: { value: logoTexture() }, uLogoRect: { value: [logo.x, logo.y, logo.width, logo.height] },
@@ -250,6 +332,11 @@ export class Actor {
     clock: { value: 0 },
     hairGlow: { value: new Color(0xffffff) },
     hairCharge: { value: 0 },
+    winter: { value: 0 },
+    frost: { value: 0 },
+    frostA: { value: new Color('#9fe8ff') },
+    frostB: { value: new Color('#2f9dff') },
+    frostC: { value: new Color('#ffffff') },
   }
   style: CharacterStyle = STYLES.aura
   /** The skinned meshes, for effects that need to draw the body again (an outline of light). */

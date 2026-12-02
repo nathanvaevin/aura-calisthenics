@@ -81,6 +81,8 @@ const ARRIVAL: Record<UniverseId, { initial: TargetAndTransition; animate: Targe
   aura: { initial: { y: 18, opacity: 0 }, animate: { y: 0, opacity: 1 }, transition: { duration: 0.9, delay: 0.25, ease: EASE } },
   power: { initial: { x: -70, opacity: 0, skewX: -14 }, animate: { x: 0, opacity: 1, skewX: 0 }, transition: { duration: 0.5, delay: 0.18, ease: EASE } },
   iron: { initial: { scale: 1.5, opacity: 0 }, animate: { scale: 1, opacity: 1 }, transition: { duration: 0.28, delay: 0.2, ease: [0.7, 0, 0.2, 1] } },
+  // Winter: it settles, as snow does, coming into focus as it lands.
+  winter: { initial: { y: -22, opacity: 0, filter: 'blur(8px)' }, animate: { y: 0, opacity: 1, filter: 'blur(0px)' }, transition: { duration: 1.1, delay: 0.25, ease: EASE } },
 }
 
 /**
