@@ -20,6 +20,7 @@ import { buildProps } from './props'
 import { ANGLE, Stage, type CameraAngle } from './stage'
 import { sceneById, stageKeyOf } from './scenes'
 import { styleOf, type PerformerStyle } from './styles'
+import { sameWear } from './wear'
 import type { Group } from 'three'
 import type { BoneName } from './body/skeleton'
 
@@ -114,7 +115,7 @@ export class Player {
   /** Puts these performers on stage, replacing whoever was there. */
   async setCast(specs: PerformerSpec[], opts: { keepView?: boolean } = {}) {
     const generation = ++this.generation
-    const actors = await Promise.all(specs.map((s) => createActor(s.character, styleOf(s.style).build)))
+    const actors = await Promise.all(specs.map((s) => createActor(s.character, styleOf(s.style).build, s.style?.wear)))
     if (generation !== this.generation || this.disposed) { actors.forEach((a) => a.dispose()); return }
     for (const p of this.cast) { p.field.dispose(); p.actor.dispose(); p.props?.removeFromParent() }
     this.cast = specs.map((spec, i) => {
@@ -151,7 +152,7 @@ export class Player {
 
   /** Changes how the performers already on stage look, without reloading them. */
   update(specs: PerformerSpec[]) {
-    if (specs.length !== this.cast.length || specs.some((s, i) => s.character !== this.cast[i].spec.character || (s.style?.universe ?? 'aura') !== (this.cast[i].spec.style?.universe ?? 'aura') || s.style?.variant !== this.cast[i].spec.style?.variant || s.motion !== this.cast[i].spec.motion || s.revision !== this.cast[i].spec.revision || (s.x ?? 0) !== (this.cast[i].spec.x ?? 0) || (s.facing ?? 0) !== (this.cast[i].spec.facing ?? 0))) return void this.setCast(specs, { keepView: specs.length === this.cast.length })
+    if (specs.length !== this.cast.length || specs.some((s, i) => s.character !== this.cast[i].spec.character || (s.style?.universe ?? 'aura') !== (this.cast[i].spec.style?.universe ?? 'aura') || s.style?.variant !== this.cast[i].spec.style?.variant || !sameWear(s.style?.wear, this.cast[i].spec.style?.wear) || s.motion !== this.cast[i].spec.motion || s.revision !== this.cast[i].spec.revision || (s.x ?? 0) !== (this.cast[i].spec.x ?? 0) || (s.facing ?? 0) !== (this.cast[i].spec.facing ?? 0))) return void this.setCast(specs, { keepView: specs.length === this.cast.length })
     specs.forEach((s, i) => this.apply(this.cast[i], s))
     if (specs[0]?.style?.scene !== this.scene) this.place(specs[0]?.style)
     this.tint()
@@ -191,6 +192,8 @@ export class Player {
   }
 
   private apply(p: Performer, spec: PerformerSpec) {
+    // Another winter Aura put on: frost goes over the body in the new Aura's manner, and clears to where that Aura has it.
+    const turned = p.spec !== spec && p.spec.aura.theme !== spec.aura.theme && !!themeById[spec.aura.theme]?.frost
     p.spec = spec
     p.motion = spec.motion ? motionAt(spec.motion, spec.revision) ?? null : null
     const ex = spec.motion ? exerciseById[spec.motion] : undefined
@@ -214,6 +217,7 @@ export class Player {
     p.actor.look.frostA.value.set(theme.palette[0])
     p.actor.look.frostB.value.set(theme.palette[1] ?? theme.palette[0])
     p.actor.look.frostC.value.set(theme.palette[2] ?? theme.palette[0])
+    if (turned) p.actor.look.frost.value = Math.max(p.actor.look.frost.value, 0.9)
     // Where the stage burns behind the figure, the light it throws on the body's edge is the Aura's colour while one is shown.
     const style = styleOf(spec.style)
     if (style.stage.sun?.follows) p.actor.look.rimColor.value.set(spec.aura.mode !== 'off' ? theme.palette[0] : style.rimColour)

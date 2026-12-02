@@ -6,6 +6,8 @@ import { demonstrated, resultsToEvidence, testById } from '@/domain/assessment'
 import { privacyOf } from '@/domain/places'
 import { DISCIPLINE_IDS } from '@/domain/catalog'
 import { DEFAULT_PERSONAL, personalOf, type Personal } from '@/theme/personal'
+import { cleanWorn } from '@/theme/wear'
+import type { UniverseId } from '@/theme/themes'
 import { isThemeId } from '@/theme/themes'
 import { emptyRowSet, instant, isUuid, put, type Row, type RowSet } from './rows'
 
@@ -35,8 +37,8 @@ const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, M
 
 const text = (v: string | undefined) => orNull(v?.slice(0, 40))
 
-/** Universes whose form and finish are not columns yet: the choice stays on the device until a database step adds them. */
-const DEVICE_ONLY = ['winter'] as const
+/** Universes whose form and finish are not columns yet: the choice stays on the device until a database step adds them. None now (winter's came with 0018). */
+const DEVICE_ONLY: readonly UniverseId[] = []
 
 /** An athlete's personal style as flat columns: each is compared and merged on its own. */
 function styleRow(p: Personal): Row {
@@ -44,19 +46,22 @@ function styleRow(p: Personal): Row {
     theme: p.theme, persona: orNull(p.character),
     form_aura: text(p.forms.aura), form_power: text(p.forms.power), form_iron: text(p.forms.iron),
     finish_aura: text(p.finishes.aura), finish_power: text(p.finishes.power), finish_iron: text(p.finishes.iron),
+    form_winter: text(p.forms.winter), finish_winter: text(p.finishes.winter), wear: cleanWorn(p.wear),
     intensity: clamp(p.intensity, 0, 100), show_muscles: p.muscles,
     themed_at: orNull(p.steps.theme), persona_at: orNull(p.steps.character), about_at: orNull(p.steps.about), sharing_at: orNull(p.steps.sharing),
   }
 }
 
 function styleFromRow(r: Row): Personal {
-  const pick = (a: unknown, b: unknown, c: unknown) => {
+  const pick = (a: unknown, b: unknown, c: unknown, d: unknown) => {
     const out: Personal['forms'] = {}
     if (typeof a === 'string') out.aura = a
     if (typeof b === 'string') out.power = b
     if (typeof c === 'string') out.iron = c
+    if (typeof d === 'string') out.winter = d
     return out
   }
+  const wear = cleanWorn(r.wear)
   const steps: Personal['steps'] = {}
   for (const [step, col] of [['theme', 'themed_at'], ['character', 'persona_at'], ['about', 'about_at'], ['sharing', 'sharing_at']] as const) {
     const at = instant(r[col])
@@ -65,7 +70,8 @@ function styleFromRow(r: Row): Personal {
   return {
     theme: isThemeId(r.theme) ? r.theme : DEFAULT_PERSONAL.theme,
     character: r.persona === 'male' || r.persona === 'female' ? r.persona : undefined,
-    forms: pick(r.form_aura, r.form_power, r.form_iron), finishes: pick(r.finish_aura, r.finish_power, r.finish_iron),
+    forms: pick(r.form_aura, r.form_power, r.form_iron, r.form_winter), finishes: pick(r.finish_aura, r.finish_power, r.finish_iron, r.finish_winter),
+    ...(Object.keys(wear).length ? { wear } : {}),
     intensity: typeof r.intensity === 'number' ? r.intensity : DEFAULT_PERSONAL.intensity,
     muscles: r.show_muscles !== false, steps,
   }

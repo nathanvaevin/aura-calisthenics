@@ -5,15 +5,16 @@
  * The layers are uniforms on one material, so they change smoothly and
  * independently of each other and of the pose.
  */
-import { BackSide, Color, Group, MeshDepthMaterial, MeshStandardMaterial, RGBADepthPacking, ShaderMaterial, SkinnedMesh, Vector3, type Bone, type Mesh, type Object3D } from 'three'
+import { BackSide, Color, Group, MeshDepthMaterial, MeshStandardMaterial, Quaternion, RGBADepthPacking, ShaderMaterial, SkinnedMesh, Vector3, Vector4, type Bone, type Mesh, type Object3D } from 'three'
 import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js'
-import { BONES, type BoneName, type BuildId, type CharacterId } from './body/skeleton'
+import { BONES, skeletonOf, type BoneName, type BuildId, type CharacterId } from './body/skeleton'
 import { logoTexture } from './logo'
 import { SLOTS } from './body/muscles'
-import { SKIN_BLEND, SKIN_DECL, SOFT_SLOT, SOFT_SWING, withSkin } from './body/skinning'
+import { HANG, HANG_FRAMES, HANG_SLOT, SKIN_BLEND, SKIN_DECL, SOFT_SLOT, SOFT_SWING, withSkin } from './body/skinning'
 import { Rig, type Pose } from './rig'
 import { STYLES, styleOf, type CharacterStyle, type PerformerStyle } from './styles'
+import { PATTERNS, type Covers, type WornPiece } from './wear'
 
 const assets = new Map<string, Promise<GLTF>>()
 
@@ -28,6 +29,21 @@ export function loadCharacter(id: CharacterId, build: BuildId = 'aura'): Promise
   }
   return p
 }
+
+/** What is worn is a file for each thing and each character (`npm run winter:build`). */
+export function loadWear(file: string, id: CharacterId): Promise<GLTF> {
+  const key = `wear/${file}-${id}`
+  let p = assets.get(key)
+  if (!p) {
+    p = new GLTFLoader().loadAsync(`${import.meta.env.BASE_URL}characters/${key}.glb`)
+    p.catch(() => assets.delete(key))
+    assets.set(key, p)
+  }
+  return p
+}
+
+/** How many parts of the body can be covered at once (`Look.hide`). */
+const COVERS = 8
 
 export interface Look {
   /** Activation per muscle slot, 0..1. */
@@ -63,6 +79,11 @@ export interface Look {
   frostA: { value: Color }
   frostB: { value: Color }
   frostC: { value: Color }
+  /**
+   * The skin that something worn covers, left out so it cannot show through: boxes in the body's own space at rest,
+   * each (from and to across the body, measured from its middle line; from and to in height). Unused ones are empty.
+   */
+  hide: { value: Vector4[] }
 }
 
 const VERT_DECL = /* glsl */ `
@@ -108,6 +129,25 @@ uniform sampler2D uLogo;
 uniform vec4 uLogoRect;
 uniform float uWinter, uFrost;
 uniform vec3 uFrostA, uFrostB, uFrostC;
+uniform vec4 uHide[${COVERS}];
+#ifdef AURA_WORN
+// Something worn: how its cloth is drawn (see PATTERNS), its second colour, and where the bands of a patterned
+// sweater lie: (height of the chest band, half its depth, where along the arm the sleeve band is, the height of the arm).
+uniform float uPattern, uTucked;
+uniform vec3 uTrim;
+uniform vec4 uBands;
+// A band of knitted pattern: 'u' along it and 'v' across it (-1 to 1), in metres and in its own depth 'deep'.
+float knitBand(float u, float v, float deep) {
+  float av = abs(v);
+  float edge = step(0.8, av) * step(av, 0.93);
+  float zig = step(abs(av - 0.58 - (abs(fract(u / 0.028) - 0.5) - 0.25) * 0.3), 0.055);
+  // Eight-pointed stars along the middle, as snowflakes are knitted.
+  vec2 c = vec2((fract(u / 0.052) - 0.5) * 0.052, v * deep);
+  float arms = min(min(abs(c.x), abs(c.y)), abs(abs(c.x) - abs(c.y)) * 0.7071);
+  float star = step(arms, 0.0026) * step(length(c), deep * 0.36) * step(av, 0.4);
+  return max(edge, max(zig, star));
+}
+#endif
 // Ice in facets: how near this point is to the crack between two of them (0 on the crack), and a number of its own for the facet it is in.
 vec2 iceCells(vec3 p) {
   vec3 i = floor(p), f = fract(p);
@@ -123,6 +163,34 @@ vec2 iceCells(vec3 p) {
 `
 const FRAG_MAIN = /* glsl */ `
 {
+  // Skin under something worn is not drawn.
+  if (uCloth < 0.5 && uHair < 0.5) {
+    float across = abs(vRest.x);
+    for (int i = 0; i < ${COVERS}; i++) if (across > uHide[i].x && across < uHide[i].y && vRest.y > uHide[i].z && vRest.y < uHide[i].w) discard;
+  }
+#ifdef AURA_WORN
+  // Tucked into a boot: what is inside the boot is not drawn.
+  if (vRest.y < uTucked) discard;
+  {
+    // Rows of knitting run round the body, and round each arm.
+    float onArm = step(uBands.z > 0.0 ? uBands.z - 0.34 : 1e3, abs(vRest.x));
+    float run = mix(vRest.y, abs(vRest.x), onArm);
+    if (uPattern > 0.5) diffuseColor.rgb *= 0.9 + 0.1 * sin(run * 1140.0) + 0.05 * sin(mix(atan(vRest.x, vRest.z), atan(vRest.y - uBands.w, vRest.z), onArm) * 110.0);
+    if (uPattern > 1.5 && uPattern < 2.5) diffuseColor.rgb = mix(diffuseColor.rgb, uTrim * (0.92 + 0.08 * sin(run * 1140.0)), step(0.5, fract(run / 0.036)));
+    if (uPattern > 2.5) {
+      float chest = (vRest.y - uBands.x) / uBands.y;
+      float sleeve = (abs(vRest.x) - uBands.z) / (uBands.y * 0.62);
+      float on = max((1.0 - onArm) * step(abs(chest), 1.0) * knitBand(atan(vRest.x, vRest.z) * 0.13, chest, uBands.y), onArm * step(abs(sleeve), 1.0) * knitBand(atan(vRest.y - uBands.w, vRest.z) * 0.045, sleeve, uBands.y * 0.62));
+      diffuseColor.rgb = mix(diffuseColor.rgb, uTrim * (0.92 + 0.08 * sin(run * 1140.0)), on);
+    }
+    // Fur: soft to the eye, lighter where it turns away.
+    if (uPattern < -0.5) {
+      float tuft = skyNoise(vRest * 420.0) * 0.6 + skyNoise(vRest * 170.0) * 0.4;
+      diffuseColor.rgb *= 0.8 + 0.34 * tuft;
+      totalEmissiveRadiance += diffuseColor.rgb * pow(1.0 - saturate(dot(normal, normalize(vViewPosition))), 1.6) * 0.16;
+    }
+  }
+#endif
   float fres = pow(1.0 - saturate(dot(normal, normalize(vViewPosition))), 2.4);
   // Muscle layer: the working muscle takes on the colour and gives off light, with a brighter contour.
   // Through clothing only the middle of a muscle shows: the cloth is a coarser surface than the skin.
@@ -282,14 +350,21 @@ function shadowMaterial() {
 
 type Kind = 'skin' | 'cloth' | 'hair' | 'accent'
 
-function material(kind: Kind, look: Look, logo: { x: number; y: number; width: number; height: number }) {
+/** How a part of something worn is drawn. `pattern`: one of PATTERNS by its place, or -1 for fur. */
+interface WornLook { colour: string; trim: string; pattern: number; roughness: number; metalness: number; glow?: string; bands: Vector4; tucked: number }
+
+function material(kind: Kind, look: Look, logo: { x: number; y: number; width: number; height: number }, worn?: WornLook) {
   const mat = new MeshStandardMaterial(
-    kind === 'cloth' ? { color: 0x121216, roughness: 0.78, metalness: 0 }
+    worn ? { color: worn.colour, roughness: worn.roughness, metalness: worn.metalness, emissive: worn.glow ?? '#000000', emissiveIntensity: worn.glow ? 0.55 : 0 }
+      : kind === 'cloth' ? { color: 0x121216, roughness: 0.78, metalness: 0 }
       : kind === 'hair' ? { color: 0xb9b9c2, roughness: 0.5, metalness: 0.3 }
       : kind === 'accent' ? { color: 0xecc77f, roughness: 0.7, metalness: 0 }
       : { color: 0xc6c6ce, roughness: 0.4, metalness: 0.32 },
   )
+  if (worn) { const m = mat as unknown as { defines: Record<string, unknown> }; m.defines = { ...m.defines, AURA_WORN: 1 } }
   mat.onBeforeCompile = (shader) => {
+    if (worn) Object.assign(shader.uniforms, { uPattern: { value: worn.pattern }, uTrim: { value: new Color(worn.trim) }, uBands: { value: worn.bands }, uTucked: { value: worn.tucked } })
+    Object.assign(shader.uniforms, { uHide: look.hide })
     Object.assign(shader.uniforms, {
       uAct: { value: look.act }, uMuscle: look.muscle, uGlowA: look.glowA, uGlowB: look.glowB,
       uCharge: look.charge, uChargeColor: look.chargeColor, uRim: look.rim, uRimColor: look.rimColor, uShadeTint: look.shadeTint, uDeep: look.deep, uCosmos: look.cosmos, uClock: look.clock, uCosmosA: look.cosmosA, uCosmosB: look.cosmosB,
@@ -306,7 +381,7 @@ function material(kind: Kind, look: Look, logo: { x: number; y: number; width: n
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n${FRAG_MAIN}`)
       .replace('#include <opaque_fragment>', `${FRAG_SHADE}\n#include <opaque_fragment>`)
   }
-  mat.customProgramCacheKey = () => `aura-${kind}`
+  mat.customProgramCacheKey = () => `aura-${kind}${worn ? '-worn' : ''}`
   return mat
 }
 
@@ -337,6 +412,7 @@ export class Actor {
     frostA: { value: new Color('#9fe8ff') },
     frostB: { value: new Color('#2f9dff') },
     frostC: { value: new Color('#ffffff') },
+    hide: { value: Array.from({ length: COVERS }, () => new Vector4(0, 0, 0, 0)) },
   }
   style: CharacterStyle = STYLES.aura
   /** The skinned meshes, for effects that need to draw the body again (an outline of light). */
@@ -347,6 +423,9 @@ export class Actor {
   private readonly outlines: SkinnedMesh[] = []
   /** The skeletons of the parts that have soft tissue (none on a character without any). */
   private readonly soft: SkinnedMesh['skeleton'][] = []
+  /** What is worn that hangs: the skeleton it is on, to be told which way is down. */
+  private hangs: SkinnedMesh['skeleton'] | null = null
+  private readonly worn: { mesh: SkinnedMesh; mat: MeshStandardMaterial }[] = []
 
   constructor(id: CharacterId, gltf: GLTF) {
     this.id = id
@@ -377,6 +456,72 @@ export class Actor {
       if (mesh.geometry.getAttribute('_soft') && (mesh as SkinnedMesh).skeleton && !this.soft.includes((mesh as SkinnedMesh).skeleton)) this.soft.push((mesh as SkinnedMesh).skeleton)
     })
     this.group.add(scene)
+  }
+
+  /**
+   * Puts things on the character (`wear.ts`): each is its own file, bound to the body's skeleton so it moves as the
+   * body does, and counted among the meshes so the Aura's outline goes round it too. The skin it covers is left out.
+   * Replaces whatever was on.
+   */
+  wear(pieces: WornPiece[], files: GLTF[]) {
+    for (const w of this.worn) { w.mesh.removeFromParent(); w.mat.dispose(); const i = this.meshes.indexOf(w.mesh); if (i >= 0) this.meshes.splice(i, 1) }
+    this.worn.length = 0
+    this.hangs = null
+    const body = this.meshes.find((m) => (m as SkinnedMesh).isSkinnedMesh) as SkinnedMesh | undefined
+    const sk = skeletonOf(this.id), S = sk.scale, J = sk.joints
+    const waist = (this.id === 'female' ? 1.05 : 1.032) * S, cuff = J.handL[0] - 0.03 * S
+    // Each a little inside the edge of what covers it, so skin and cloth overlap along the hem.
+    const box: Record<Covers, [number, number, number, number][]> = {
+      hands: [[J.handL[0] - 0.05 * S, 9, -9, 9]],
+      shins: [[0, 9, J.footL[1] + 0.038 * S, J.lowerLegL[1] - 0.093 * S]],
+      feet: [[0, 9, -9, J.footL[1] + 0.192 * S]],
+      ankles: [[0, 9, -9, J.footL[1] + 0.142 * S]],
+      // A sweater: the trunk up to its collar, and the shoulders and arms beside the neck, which stand higher than the collar.
+      torso: [[0, cuff - 0.008 * S, waist - 0.008 * S, 1.53 * S], [0.1 * S, cuff - 0.008 * S, 1.5 * S, 1.7 * S]],
+      shoulders: [[0, 0.239 * S, 1.4 * S, 1.548 * S]],
+    }
+    const covers = [...new Set(pieces.flatMap((p) => p.covers ?? []))]
+    const boxes = covers.flatMap((c) => box[c]).slice(0, COVERS)
+    this.look.hide.value.forEach((v, i) => (boxes[i] ? v.set(...boxes[i]) : v.set(0, 0, 0, 0)))
+    // What is worn on the leg goes into a boot: it is not drawn below the boot's fur.
+    const tucked = covers.includes('ankles') ? J.footL[1] + 0.125 * S : -9
+    // Her own top is under a sweater: it is not drawn.
+    for (const m of this.meshes) if (m.name === 'top') m.visible = !covers.includes('torso')
+    if (!body) return
+    const bands = new Vector4(1.335 * S, 0.062 * S, cuff - 0.1 * S, J.upperArmL[1])
+    pieces.forEach((piece, n) => {
+      files[n]?.scene.traverse((o) => {
+        const src = o as SkinnedMesh
+        if (!src.isMesh) return
+        const role = (src.material as MeshStandardMaterial).name
+        const knit = PATTERNS.indexOf(piece.pattern)
+        const how: WornLook =
+          role === 'trim' || role === 'fur' ? { colour: role === 'fur' ? '#7a5638' : piece.trim, trim: piece.trim, pattern: -1, roughness: 1, metalness: 0, bands, tucked: -9 }
+          : role === 'gold' ? { colour: '#e6b450', trim: piece.trim, pattern: 0, roughness: 0.26, metalness: 1, bands, tucked: -9 }
+          : role === 'horn' ? { colour: '#9c7852', trim: piece.trim, pattern: 0, roughness: 0.62, metalness: 0, bands, tucked: -9 }
+          : role === 'ice' ? { colour: '#d8f2ff', trim: piece.trim, pattern: 0, roughness: 0.1, metalness: 0.25, glow: '#58bcff', bands, tucked: -9 }
+          : role === 'glass' ? { colour: piece.main, trim: piece.trim, pattern: 0, roughness: 0.08, metalness: 0.75, bands, tucked: -9 }
+          : role === 'dark' ? { colour: '#17171c', trim: piece.trim, pattern: 0, roughness: 0.8, metalness: 0, bands, tucked: -9 }
+          : { colour: piece.main, trim: piece.trim, pattern: knit, roughness: knit === 0 ? 0.74 : 0.95, metalness: 0, bands, tucked: piece.covers?.includes('shins') || piece.covers?.includes('feet') ? tucked : -9 }
+        const mat = material('cloth', this.look, { x: 0, y: 0, width: 0.001, height: 0.001 }, how)
+        const geometry = src.geometry.clone()
+        if (!geometry.getAttribute('_muscle')) {
+          geometry.setAttribute('_muscle', geometry.getAttribute('skinIndex').clone())
+          ;(geometry.getAttribute('_muscle').array as Uint8Array).fill(0)
+        }
+        const mesh = new SkinnedMesh(geometry, mat)
+        mesh.name = `worn:${piece.file}:${src.name}`
+        mesh.bind(body.skeleton, body.bindMatrix)
+        mesh.frustumCulled = false
+        mesh.castShadow = true
+        mesh.receiveShadow = body.receiveShadow
+        mesh.customDepthMaterial = shadowMaterial()
+        body.parent!.add(mesh)
+        this.worn.push({ mesh, mat })
+        this.meshes.push(mesh)
+        if (geometry.getAttribute('_hang0')) this.hangs = body.skeleton
+      })
+    })
   }
 
   /** Draws the character the way a universe does, in the colours the athlete chose. */
@@ -441,6 +586,39 @@ export class Actor {
     for (const b of BONES) rig.local(b, this.bones[b].quaternion)
     this.bones.hips.position.copy(rig.pos.hips)
     this.sway(dt)
+    this.hang(dt)
+  }
+
+  private readonly downs = HANG_FRAMES.map(() => ({ at: new Vector3(0, -1, 0), speed: new Vector3(), live: false }))
+
+  /**
+   * What hangs is told which way is down, as the bone it hangs from sees it. It is told a moment late and overshoots a
+   * little, as a weight on a string would: so the tail of a hat swings when the head moves and comes to rest.
+   */
+  private hang(dt: number) {
+    const sk = this.hangs
+    if (!sk) return
+    if (!sk.boneTexture) sk.computeBoneTexture()
+    const w = Math.PI * 2 * HANG.rate, k = w * w, c = 2 * HANG.damping * w
+    const turn = new Quaternion(), want = new Vector3()
+    HANG_FRAMES.forEach((frame, i) => {
+      want.set(0, -1, 0).applyQuaternion(turn.copy(this.rig.rot[frame]).invert())
+      // What hangs down the front of the chest cannot fall back through it: lying on the back, it lies along the body.
+      if (frame === 'upperChest') { want.z = Math.max(0, want.z); if (want.length() < 0.35) want.y -= 0.35 - want.length(); want.normalize() }
+      const d = this.downs[i]
+      if (!d.live || dt <= 0 || dt > 0.1) { d.at.copy(want); d.speed.set(0, 0, 0); d.live = true }
+      else {
+        const steps = Math.ceil(dt / 0.008), h = dt / steps
+        for (let n = 0; n < steps; n++) {
+          d.speed.addScaledVector(want.clone().sub(d.at), k * h).multiplyScalar(Math.max(0, 1 - c * h))
+          d.at.addScaledVector(d.speed, h)
+        }
+        if (d.at.length() < 0.2) d.at.copy(want)
+        d.at.normalize()
+      }
+      const at = HANG_SLOT * 16 + i * 4
+      if (sk.boneMatrices.length >= at + 3) { sk.boneMatrices[at] = d.at.x; sk.boneMatrices[at + 1] = d.at.y; sk.boneMatrices[at + 2] = d.at.z }
+    })
   }
 
   private readonly swing = { mass: new Vector3(), speed: new Vector3(), chest: new Vector3(), off: new Vector3(), live: false }
@@ -478,12 +656,18 @@ export class Actor {
   }
 
   dispose() {
+    for (const w of this.worn) { w.mesh.geometry.dispose(); w.mat.dispose() }
     for (const o of this.outlines) { o.removeFromParent(); (o.material as ShaderMaterial).dispose() }
     this.materials.forEach((m) => m.dispose())
     this.group.removeFromParent()
   }
 }
 
-export async function createActor(id: CharacterId, build: BuildId = 'aura'): Promise<Actor> {
-  return new Actor(id, await loadCharacter(id, build))
+/** `wear`: what it has on. A thing whose file cannot be had is left off; the character still arrives. */
+export async function createActor(id: CharacterId, build: BuildId = 'aura', wear: WornPiece[] = []): Promise<Actor> {
+  const [body, ...files] = await Promise.all([loadCharacter(id, build), ...wear.map((w) => loadWear(w.file, id).catch(() => null))])
+  const actor = new Actor(id, body as GLTF)
+  const got = wear.filter((_, i) => files[i])
+  if (got.length) actor.wear(got, files.filter(Boolean) as GLTF[])
+  return actor
 }

@@ -5,6 +5,7 @@
 <script type="module">
 import { Player } from '/src/visual/player.ts'
 import { UNIVERSES } from '/src/theme/themes.ts'
+import { piecesOf } from '/src/theme/wear.ts'
 const q = new URLSearchParams(location.search)
 const u = UNIVERSES[q.get('uni') ?? 'aura']
 const f = u.finishes[Number(q.get('fin') ?? 0)]
@@ -16,7 +17,8 @@ await player.setCast([{
   character: q.get('who') ?? 'male', motion: q.get('motion'), muscles: q.has('mus') ? { primary: ['abs', 'quads', 'chest', 'delts'], secondary: ['obliques', 'biceps'], stabilizers: [] } : null,
   glow: q.get('glow') ?? undefined,
   aura: { theme: q.get('theme') ?? 'cosmic', mode: q.get('mode') ?? 'full', level: q.get('mode') === 'off' ? undefined : Number(q.get('level') ?? 0.7) },
-  style: { universe: u.id, variant: q.get('var') ?? undefined, scene: q.get('scene') ?? undefined, skin: f.skin, hair: f.hair, accent: f.accent },
+  // `wear`: what it has on, as slot.item.colour joined by commas (head.santa.red,neck.scarf-long.pine).
+  style: { universe: u.id, variant: q.get('var') ?? undefined, scene: q.get('scene') ?? undefined, skin: f.skin, hair: f.hair, accent: f.accent, wear: piecesOf(Object.fromEntries((q.get('wear') ?? '').split(',').filter(Boolean).map((w) => { const [slot, item, colour] = w.split('.'); return [slot, { item, colour: colour ?? 'red' }] }))) },
 }])
 if (q.has('az')) player.reframe(Number(q.get('az')))
 if (q.has('zoom')) player.zoom(Number(q.get('zoom')))

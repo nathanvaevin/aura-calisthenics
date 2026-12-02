@@ -43,6 +43,8 @@ export interface SceneDef {
   look: Partial<Pick<StageLook, 'backdrop' | 'key' | 'rims' | 'fill' | 'room' | 'exposure' | 'floor'>>
   /** The stage keeps what burns or hangs behind the subject (the red sun on paper). */
   keepSun?: boolean
+  /** A fire burns in it: one of the two lights from behind (0 the left, 1 the right) wavers by this share, as firelight does. */
+  fire?: { rim: 0 | 1; amount: number }
 }
 
 export const SCENES: SceneDef[] = [
@@ -69,7 +71,7 @@ export const SCENES: SceneDef[] = [
     },
   },
   {
-    id: 'ring', name: 'World ring', line: 'A ring of stone between the worlds. Nebulae below, the rim alight.',
+    id: 'ring', name: 'Universe Tournament', line: 'A ring of stone between the worlds. Nebulae below, the rim alight.',
     paint: 11, signature: true, on: { power: 1 }, swatch: ['#ff9436', '#34205a'],
     look: {
       backdrop: '#0a0716',
@@ -80,7 +82,7 @@ export const SCENES: SceneDef[] = [
     },
   },
   {
-    id: 'ring-ink', name: 'World ring', line: 'The ring between the worlds, in ink and one red.',
+    id: 'ring-ink', name: 'Universe Tournament', line: 'The ring between the worlds, in ink and one red.',
     paint: 12, signature: true, on: { 'power-light': 1 }, swatch: ['#8c8c8e', '#e4502e'], keepSun: true,
     look: {},
   },
@@ -165,6 +167,95 @@ export const SCENES: SceneDef[] = [
     id: 'ink', name: 'Ink mountains', line: 'Mountains in grey wash, mist between them, a few red petals.',
     paint: 7, on: { 'power-light': 1 }, swatch: ['#8c8c8e', '#e9e7e2'], keepSun: true,
     look: {},
+  },
+  // ── Winter Wonderland (VISUALS.md §15). Only on the winter stage, which is switched off for athletes until the owner says. ──
+  {
+    id: 'north-pole', name: 'North Pole', line: 'Cottages in the snow, lamps round the green, and the pole itself.',
+    paint: 13, on: { winter: 1 }, swatch: ['#ffb45c', '#16284f'],
+    look: {
+      backdrop: '#0a1228',
+      key: { colour: '#e6efff', power: 1.9, from: [1.8, 4.2, 3.0] },
+      rims: [{ colour: '#ffae5c', power: 1.9 }, { colour: '#8fc4ff', power: 1.7 }],
+      fill: { sky: '#a9c4f2', ground: '#33466e', power: 0.5 },
+      floor: { colour: '#bcd6ff', shadow: 0.4, wash: 0.8 },
+    },
+  },
+  {
+    id: 'penthouse', name: 'Christmas penthouse', line: 'High over a snowy city. A fire in the wall, a tree, presents under it.',
+    paint: 14, on: { winter: 1 }, swatch: ['#ffb45c', '#1a1420'], fire: { rim: 0, amount: 0.22 },
+    look: {
+      backdrop: '#0c0a0e',
+      key: { colour: '#ffe9d0', power: 1.9, from: [1.8, 4.0, 3.0] },
+      rims: [{ colour: '#ff9a4a', power: 2.4 }, { colour: '#9ab8ff', power: 1.5 }],
+      fill: { sky: '#ffd9b4', ground: '#2a1a14', power: 0.4 },
+      floor: { colour: '#ffb070', shadow: 0.5, wash: 0.5 },
+    },
+  },
+  {
+    id: 'alpine', name: 'Alpine retreat', line: 'A chalet at the end of the day. The last sun on the peaks, a fire in the stone.',
+    paint: 15, on: { winter: 1 }, swatch: ['#ffa66a', '#3c4a86'], fire: { rim: 1, amount: 0.22 },
+    look: {
+      backdrop: '#120c0a',
+      key: { colour: '#ffe6cc', power: 1.9, from: [1.8, 4.0, 3.0] },
+      rims: [{ colour: '#9db4ff', power: 1.6 }, { colour: '#ff9648', power: 2.5 }],
+      fill: { sky: '#ffd4ac', ground: '#3a2014', power: 0.42 },
+      floor: { colour: '#ffa868', shadow: 0.5, wash: 0.5 },
+    },
+  },
+  {
+    id: 'kingdom', name: 'Frozen kingdom', line: 'A court of ice among crystals taller than a house. The palace beyond, a river stopped in its fall.',
+    paint: 16, on: { winter: 1 }, swatch: ['#8fdcff', '#3a2a8a'],
+    look: {
+      backdrop: '#080a20',
+      key: { colour: '#e2ecff', power: 1.9, from: [1.8, 4.2, 3.0] },
+      rims: [{ colour: '#6fd0ff', power: 2.4 }, { colour: '#a78bff', power: 2.0 }],
+      fill: { sky: '#a9b8ff', ground: '#1c2460', power: 0.46 },
+      floor: { colour: '#8fd0ff', shadow: 0.46, wash: 0.9 },
+    },
+  },
+  {
+    id: 'village', name: 'Christmas village', line: 'A market square in an old town. Stalls alight, a great tree, snow coming down.',
+    paint: 17, on: { winter: 1 }, swatch: ['#ffb060', '#27224a'],
+    look: {
+      backdrop: '#0c0c1c',
+      key: { colour: '#ffeeda', power: 1.9, from: [1.8, 4.2, 3.0] },
+      rims: [{ colour: '#ffa24e', power: 2.2 }, { colour: '#ffc87e', power: 1.7 }],
+      fill: { sky: '#b9bfe8', ground: '#3a3046', power: 0.46 },
+      floor: { colour: '#ffb46c', shadow: 0.44, wash: 0.8 },
+    },
+  },
+  {
+    id: 'forest', name: 'Winter forest', line: 'Firs in deep snow. The moon through them, and now and then the wind.',
+    paint: 18, on: { winter: 1 }, swatch: ['#9cc0ff', '#0c1830'],
+    look: {
+      backdrop: '#070c1a',
+      key: { colour: '#dfe9ff', power: 1.8, from: [1.8, 4.2, 3.0] },
+      rims: [{ colour: '#9cc4ff', power: 2.6 }, { colour: '#c4d6ff', power: 2.0 }],
+      fill: { sky: '#9fb8ee', ground: '#2a3c6a', power: 0.46 },
+      floor: { colour: '#a9c8ff', shadow: 0.5, wash: 0.8 },
+    },
+  },
+  {
+    id: 'lake', name: 'Frozen lake', line: 'Open ice under the northern lights. Lanterns of ice, a candle in each.',
+    paint: 19, on: { winter: 1 }, swatch: ['#54f0a0', '#0a1830'],
+    look: {
+      backdrop: '#04080f',
+      key: { colour: '#e2f2ff', power: 1.8, from: [1.8, 4.2, 3.0] },
+      rims: [{ colour: '#58f0a8', power: 2.2 }, { colour: '#a98cff', power: 1.9 }],
+      fill: { sky: '#8fd8c4', ground: '#0e2434', power: 0.42 },
+      floor: { colour: '#74f0c0', shadow: 0.46, wash: 0.7 },
+    },
+  },
+  {
+    id: 'loft', name: 'Snowed-in loft', line: 'A training loft under the rafters. Frost on the window, the stove going.',
+    paint: 20, on: { winter: 1 }, swatch: ['#ff9a4a', '#2c3c70'], fire: { rim: 1, amount: 0.2 },
+    look: {
+      backdrop: '#0e0a08',
+      key: { colour: '#ffe8d2', power: 1.9, from: [1.8, 4.0, 3.0] },
+      rims: [{ colour: '#86a8ff', power: 2.0 }, { colour: '#ff9448', power: 2.2 }],
+      fill: { sky: '#e8d6c4', ground: '#30201a', power: 0.4 },
+      floor: { colour: '#ffa666', shadow: 0.5, wash: 0.5 },
+    },
   },
 ]
 

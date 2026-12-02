@@ -31,10 +31,27 @@ export const SOFT_SWING = { most: 0.012, rate: 3.2, damping: 0.42 }
 /** How far soft tissue gives, in metres, for each unit that gravity has turned against the chest (upside down is two). She wears a sports top: it is little. */
 export const SOFT_GIVE = 0.005
 
+/**
+ * What hangs from something worn (the tail of a hat, the ends of a scarf) falls the way gravity pulls, so it is right
+ * upside down too. Such a part is built lying straight and carries, per point, where it hangs from, which way it lies
+ * at rest, and over what length it bends (`_hang0`, `_hang1`; see `scripts/character/winter.ts`). The app tells the
+ * shaders which way is down for each bone something can hang from, as that bone sees it: one more spare "bone" after
+ * `SOFT_SLOT`, its first columns one direction each, in the order of `HANG_FRAMES`. A direction of no length (nothing
+ * told yet) bends nothing; so does a body with nothing hanging on it, whose points carry no such data.
+ */
+export const HANG_FRAMES = ['head', 'upperChest'] as const
+export const HANG_SLOT = BONES.length + 1
+/** How limp it is (1 hangs dead plumb), the furthest it bends from how it was made (radians), and how it swings: cycles a second, and damping. */
+export const HANG = { limp: 0.97, most: 3.0, rate: 1.9, damping: 0.5 }
+
 export const SKIN_DECL = /* glsl */ `
 #ifdef USE_SKINNING
   // How far this point gives to gravity (soft tissue). Absent from a character that has none, and then it reads 0.
   attribute float _soft;
+  // A part that hangs: (the length it bends over, where it hangs from) and (which way it lies at rest, whose gravity it answers to).
+  // Absent from everything that does not hang: the first number then reads 0, and nothing is bent.
+  attribute vec4 _hang0;
+  attribute vec4 _hang1;
   vec4 auraQuat(mat3 m) {
     float t = m[0][0] + m[1][1] + m[2][2];
     if (t > 0.0) { float s = sqrt(t + 1.0) * 2.0; return vec4((m[1][2] - m[2][1]) / s, (m[2][0] - m[0][2]) / s, (m[0][1] - m[1][0]) / s, 0.25 * s); }
@@ -89,6 +106,37 @@ export const SKIN_BLEND = /* glsl */ `
     // The upper chest is bone 3; its second column is which way "up along the chest" points now.
     // On top of that, how far it has swung with the last movement (worked out by the app, a spring: Actor.sway).
     if (_soft > 0.0) auraSkin[3].xyz += _soft * (${SOFT_GIVE.toFixed(4)} * (vec3(0.0, -1.0, 0.0) + normalize(getBoneMatrix(3.0)[1].xyz)) + getBoneMatrix(${SOFT_SLOT}.0)[3].xyz);
+    if (_hang0.x > 0.0) {
+      mat4 downs = getBoneMatrix(${HANG_SLOT}.0);
+      vec3 down = _hang1.w < 0.5 ? downs[0].xyz : downs[1].xyz;
+      float heavy = length(down);
+      vec3 lie = _hang1.xyz, from = _hang0.yzw;
+      float far = max(0.0, dot(position - from, lie));
+      if (heavy > 0.5 && far > 0.0) {
+        down /= heavy;
+        // It bends in the plane of how it lies and which way is down, towards down; made pointing straight up, it falls forward.
+        vec3 across = down - lie * dot(lie, down);
+        float wide = length(across);
+        vec3 fore = abs(lie.z) < 0.9 ? vec3(0.0, 0.0, 1.0) : vec3(1.0, 0.0, 0.0);
+        vec3 toward = wide > 1e-3 ? across / wide : normalize(fore - lie * dot(lie, fore));
+        float angle = min(acos(clamp(dot(lie, down), -1.0, 1.0)) * ${HANG.limp.toFixed(2)}, ${HANG.most.toFixed(2)});
+        if (angle > 0.002) {
+          // An even curve over the first stretch, straight from there on.
+          float curved = min(far, _hang0.x), turn = angle * curved / _hang0.x;
+          vec3 k = cross(lie, toward);
+          float c = cos(turn), s = sin(turn), ic = 1.0 - c;
+          mat3 spin = mat3(
+            c + k.x * k.x * ic, k.y * k.x * ic + k.z * s, k.z * k.x * ic - k.y * s,
+            k.x * k.y * ic - k.z * s, c + k.y * k.y * ic, k.z * k.y * ic + k.x * s,
+            k.x * k.z * ic + k.y * s, k.y * k.z * ic - k.x * s, c + k.z * k.z * ic);
+          vec3 line = from + (_hang0.x / angle) * (lie * sin(turn) + toward * (1.0 - cos(turn))) + (far - curved) * (lie * cos(angle) + toward * sin(angle));
+          auraSkin = auraSkin * mat4(vec4(spin[0], 0.0), vec4(spin[1], 0.0), vec4(spin[2], 0.0), vec4(line - spin * (from + lie * far), 1.0));
+        }
+        // It cannot hang through the floor: lying down, it lies on it.
+        float low = (modelMatrix * (auraSkin * vec4(position, 1.0))).y;
+        if (low < 0.012) auraSkin[3].y += 0.012 - low;
+      }
+    }
     boneMatX = auraSkin; boneMatY = auraSkin; boneMatZ = auraSkin; boneMatW = auraSkin;
   }
 #endif

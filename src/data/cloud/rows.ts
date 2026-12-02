@@ -44,6 +44,8 @@ export const TABLES: TableDef[] = [
       // 0011: more about the athlete, and their personal style
       'country', 'interests', 'style_audience', 'ratings_audience', 'interests_audience',
       'theme', 'persona', 'form_aura', 'form_power', 'form_iron', 'finish_aura', 'finish_power', 'finish_iron', 'intensity', 'show_muscles',
+      // 0018: the winter universe, and what the character wears
+      'form_winter', 'finish_winter', 'wear',
       'themed_at', 'persona_at', 'about_at', 'sharing_at',
     ],
     ts: ['themed_at', 'persona_at', 'about_at', 'sharing_at'],

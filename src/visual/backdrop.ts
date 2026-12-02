@@ -14,6 +14,7 @@
  */
 import { logoTexture } from './logo'
 import { SIGNATURE, SIGNATURE_MAIN } from './signature'
+import { WINTER, WINTER_MAIN } from './winterPlaces'
 import { Camera, LinearFilter, Matrix4, Mesh, PlaneGeometry, Scene, ShaderMaterial, Vector2, Vector3, WebGLRenderTarget, type PerspectiveCamera, type WebGLRenderer } from 'three'
 
 const VERT = /* glsl */ `
@@ -25,7 +26,7 @@ const FRAG = /* glsl */ `
   precision highp float;
   uniform mat4 uInvProj, uCamWorld;
   uniform vec3 uCam;
-  uniform float uTime, uAspect, uDim, uPix, uHigh, uFacing, uPair;
+  uniform float uTime, uAspect, uDim, uPix, uHigh, uFacing, uPair, uGust, uSettle;
   uniform sampler2D uLogo;
   uniform vec2 uAt;
   varying vec2 vNdc;
@@ -146,6 +147,7 @@ const FRAG = /* glsl */ `
   }
 #endif
 ${SIGNATURE}
+${WINTER}
   void main() {
     vec4 far = uInvProj * vec4(vNdc, 1.0, 1.0);
     vec3 d = normalize((uCamWorld * vec4(normalize(far.xyz / far.w), 0.0)).xyz);
@@ -308,7 +310,17 @@ ${SIGNATURE}
       if (down) col = mix(paper * (0.95 + 0.05 * noise(g.xz * 1.3)), paper, smoothstep(2.0, 14.0, away));
       float petals = specks(uv, 4.0, vec2(uTime * 0.02, uTime * 0.07), 0.035, 6.0);
       col = mix(col, vec3(0.89, 0.31, 0.18), petals * 0.85);
-${SIGNATURE_MAIN}#endif
+${SIGNATURE_MAIN}${WINTER_MAIN}#endif
+#if SCENE >= 13
+    // Changing from one winter place to another: a gust of snow goes across, and the new place is what it leaves behind.
+    if (uGust < 1.6) {
+      float across = uv.x / uAspect * 0.5 + 0.5;
+      float streak = fbm(vec2(uv.x * 1.6 - uGust * 5.0, uv.y * 7.0)) * 0.7 + noise(vec2(uv.x * 9.0 - uGust * 16.0, uv.y * 40.0)) * 0.3;
+      float cleared = smoothstep(-0.25, 0.3, uGust * 1.15 - across - (streak - 0.5) * 0.6);
+      float tail = smoothstep(1.6, 0.5, uGust) * smoothstep(0.52, 0.8, streak) * 0.5;
+      col = mix(vec3(0.82, 0.9, 1.0) * (0.75 + 0.5 * streak), col, cleared) + vec3(0.8, 0.9, 1.0) * tail;
+    }
+#endif
     gl_FragColor = vec4(col * uDim, 1.0);
   }
 `
@@ -318,6 +330,11 @@ ${SIGNATURE_MAIN}#endif
  * fewer costs it a good deal less, and the little softness that comes with it keeps the eye on the subject.
  */
 const FINE = 1.25
+/** The winter places are painted from this number on (`winterPlaces.ts`). */
+const WINTER_FROM = 13
+const NO_GUST = 99
+/** Seconds for snow to settle over what was bare (a path, the stones of a square). */
+const SETTLES_IN = 150
 /** And on a device that was not keeping up. */
 const COARSE = 0.75
 
@@ -336,7 +353,7 @@ export class Backdrop {
       depthTest: false, depthWrite: false, toneMapped: false,
       uniforms: {
         uInvProj: { value: new Matrix4() }, uCamWorld: { value: new Matrix4() }, uCam: { value: new Vector3() }, uTime: { value: 0 }, uAspect: { value: 1 },
-        uDim: { value: 1 }, uPix: { value: 0.001 }, uHigh: { value: 800 }, uFacing: { value: 0 }, uPair: { value: 0 }, uAt: { value: new Vector2() }, uLogo: { value: null },
+        uDim: { value: 1 }, uPix: { value: 0.001 }, uHigh: { value: 800 }, uFacing: { value: 0 }, uPair: { value: 0 }, uGust: { value: 99 }, uSettle: { value: 0 }, uAt: { value: new Vector2() }, uLogo: { value: null },
       },
       // Each place is a program of its own: a phone compiles only the one it shows.
       defines: { SCENE: 0 },
@@ -360,11 +377,20 @@ export class Backdrop {
   set(paint: number, dim = 1) {
     this.mesh.visible = paint > 0
     const m = this.paint.material
-    if (paint > 0 && m.defines.SCENE !== paint) { m.defines.SCENE = paint; m.needsUpdate = true }
+    if (paint > 0 && m.defines.SCENE !== paint) {
+      // From one winter place to another, a gust of snow crosses the picture; snow starts settling afresh.
+      this.gust = paint >= WINTER_FROM && m.defines.SCENE >= WINTER_FROM ? 0 : NO_GUST
+      this.since = 0
+      m.defines.SCENE = paint; m.needsUpdate = true
+    }
     // The name is on the two Aura places.
     if ((paint === 8 || paint === 9) && !m.uniforms.uLogo.value) m.uniforms.uLogo.value = logoTexture()
     m.uniforms.uDim.value = dim
   }
+
+  private gust = NO_GUST
+  private since = 0
+  private last = 0
 
   /** Two or more stand in it, side by side. */
   set pair(on: boolean) { this.paint.material.uniforms.uPair.value = on ? 1 : 0 }
@@ -388,6 +414,13 @@ export class Backdrop {
     ;(u.uCamWorld.value as Matrix4).copy(camera.matrixWorld)
     ;(u.uCam.value as Vector3).setFromMatrixPosition(camera.matrixWorld)
     u.uTime.value = seconds
+    // A place standing still (less movement asked for) has no gust, and its snow does not gather.
+    const dt = seconds > 0 && this.last > 0 ? Math.min(0.1, Math.max(0, seconds - this.last)) : 0
+    this.last = seconds
+    this.gust = seconds > 0 ? this.gust + dt : NO_GUST
+    this.since += dt
+    u.uGust.value = this.gust
+    u.uSettle.value = Math.min(1, this.since / SETTLES_IN)
     u.uAspect.value = width / height
     u.uHigh.value = h
     // How much of the view one pixel takes, to soften edges by exactly that.

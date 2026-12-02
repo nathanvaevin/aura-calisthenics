@@ -301,7 +301,7 @@ A **form** is an Aura theme (§6) given a name, a place in a universe and a cond
 | --- | --- | --- | --- |
 | **Aura inside** (signature) | A dark hall with a round window on the dawn, a rack before it with rings, the window mirrored in the floor. The wordmark on a plate hung from the bar | Cloud outside, the rings, dust, the light breathing | Aura |
 | **Aura outside** (signature) | A stone terrace over the sea, the sun going down, a rack against it. The wordmark in brass on a standing stone | Sea, the sun's road on it, gulls | Aura |
-| **World ring** (signature) | A disc of stone afloat among nebulae: the six circles of the Aura wheel inlaid in gold, standing stones in pairs, a ringed world | Nebula, light in the lines, stones floating, sparks | Goku; in ink and red on Goku Light |
+| **Universe Tournament** (signature; *World ring* until 2026-12-02, renamed at the owner's word) | A disc of cut stone afloat among nebulae, standing stones in pairs, a ringed world. The gold pattern once inlaid in its floor was taken out the same day, at his word | Nebula, the rim alight, stones floating, sparks | Goku; in ink and red on Goku Light |
 | **The pit** (signature) | Sand, a wall of planks with a ring brushed on it, a crowd on its feet, inked and dotted as in a printed page | The crowd and its boards, dust, cloths | Baki |
 | Dojo | A wooden hall at the end of the day, sun through paper screens | Dust in the light | Aura, Goku, Baki |
 | Hall at dusk | An empty sports hall, the last light across a polished floor | Dust in the light | Aura, Baki |
@@ -313,7 +313,7 @@ A **form** is an Aura theme (§6) given a name, a place in a universe and a cond
 
 Every stage also keeps its own plain look (Studio, Burning sun, Red sun, Black room), **first in the list**.
 
-**The default** (the owner's choice, 2026-11-25; `DEFAULT_SCENE`): until someone chooses, a stage shows a signature place: Aura outside, World ring (in ink on Goku Light), The pit. If the owner switches a default off, that stage shows its plain look. Choosing the plain look is a choice like any other (`PLAIN_CHOICE`) and stays.
+**The default** (the owner's choice, 2026-11-25; `DEFAULT_SCENE`): until someone chooses, a stage shows a signature place: Aura outside, Universe Tournament (in ink on Goku Light), The pit. If the owner switches a default off, that stage shows its plain look. Choosing the plain look is a choice like any other (`PLAIN_CHOICE`) and stays.
 
 **How it is painted.** One rectangle that covers the picture and is drawn first. For each pixel the shader works out which way the camera looks there and paints what lies that way: a floor where the look meets the ground, walls where it meets a room (the two halls are real boxes), a horizon and sky beyond. So a place turns correctly as the camera goes round the subject, the floor is in true perspective under the feet, and the shadow falls on it. Nothing is loaded: it is rules and noise. **None of the pictures the owner gave as a direction is in the app.** For the pit and the ring he gave frames of existing works; what was taken is the kind of place (a fighting pit with a crowd; a tournament floor afloat in space). Emblems, floor pattern, stones and crowd are ours; no character, no writing, no crest, and the names are our own.
 
@@ -335,13 +335,13 @@ Every stage also keeps its own plain look (Studio, Burning sun, Red sun, Black r
 
 **Theme pictures** (`npm run posters`) show each theme as it is first worn: its default place, first finish and poster form, at rest. Rendered again whenever one of those changes.
 
-**Honest limits.** Painted by rule, so stylised and simple next to a painted picture: the blossom is a line of heaps, the halls are boxes; the seven earlier places are plainer than the signature ones. The crowd is one figure varied. No depth between layers (the far ridge does not slide against the near woods as you turn). Seen on a computer only: what it costs a phone's graphics chip has not been measured there; the World ring is the heaviest. Adding a place: an entry in `scenes.ts`, a branch in `backdrop.ts`, then look at it on each of its stages, from all round, and behind the workout screen.
+**Honest limits.** Painted by rule, so stylised and simple next to a painted picture: the blossom is a line of heaps, the halls are boxes; the seven earlier places are plainer than the signature ones. The crowd is one figure varied. No depth between layers (the far ridge does not slide against the near woods as you turn). Seen on a computer only: what it costs a phone's graphics chip has not been measured there; the Universe Tournament is the heaviest of these. Adding a place: an entry in `scenes.ts`, a branch in `backdrop.ts`, then look at it on each of its stages, from all round, and behind the workout screen.
 
 ## 15 · Winter Wonderland: a seasonal universe
 
-Added 2026-12-02, from the owner's brief. It is built in stages; this section says what exists and what does not.
+Added 2026-12-02, from the owner's brief, in two stages (the theme and its Auras; then, 2026-12-03, its places, what the character wears, and the small things). This section says what exists and what does not.
 
-**What it is.** A fourth universe, `winter`, and a sixth theme on it (*Winter Wonderland*), added the way the others were: an entry in `src/theme/themes.ts`, a block of tokens and three tone blocks in `index.css`, a style and a stage in `src/visual/styles.ts`, Aura themes in `aura/themes.ts`. Nothing existing was changed to make room for it. Its character is the **Aura master character** (`build: 'aura'`, the same two files) in a colder light, with three finishes of its own (Glacier, Snow, Midnight). It shares the original theme's type and voice.
+**What it is.** A fourth universe, `winter`, and a sixth theme on it (*Winter Wonderland*), added the way the others were: an entry in `src/theme/themes.ts`, a block of tokens and three tone blocks in `index.css`, a style and a stage in `src/visual/styles.ts`, Aura themes in `aura/themes.ts`. Nothing existing was changed to make room for it. Its character is the **Aura master character** (`build: 'aura'`, the same two files) in a colder light, with three finishes of its own (Glacier, Snow, Midnight). It shares the original theme's type, and speaks in a voice of its own (below).
 
 **Who has it.** Nobody but the owner. A universe added after 2026-11-25 starts switched off (`STARTS_OFF` in `src/theme/personal.ts`): athletes are not offered the theme, it is not listed, and a stored choice of it shows the original theme. Studio → Characters → Winter has the switch. Official assessments are untouched by it.
 
@@ -368,10 +368,52 @@ Three are given from the start, where every other universe gives one: a cold one
 
 **Seen.** Each Aura rendered in four states on the male character (working muscles with the Aura off, Full Aura, and two moments of an activation), and Christmas Spirit on the female character in the Character Studio; an exercise on the winter stage. Found and corrected while looking: the Northern Lights' curtains were too faint (they now have a manner of their own), and the Blizzard's streaks lined up in columns.
 
-**Not built yet** (the rest of the brief, in the order I propose):
-1. **Places**: the North Pole, a Christmas penthouse, an alpine retreat, a frozen kingdom, a Christmas village, a winter forest, with their own movement (snow, smoke, firelight, northern lights). Until then the winter stage has only its plain look (*Clear night*), which a test notes.
-2. **Accessories**: hats, antlers, scarves, mittens, boots, earmuffs and the rest, as parts of the character files that can be worn one by one. This is new geometry on both characters and a new choice to store; it is the largest part.
-3. **Small things**: transitions between places and Auras, presents and ornaments, the voice of the theme.
+**The eight winter places** (stage two, 2026-12-03). Data in `scenes.ts`, painted in `src/visual/winterPlaces.ts` (paintings 13 to 20), on the winter stage only; none is a default, so the stage starts on its plain look, *Clear night*. Half have snow coming down, three are warm rooms.
 
-**Honest limits.** The Auras were judged from stills, not on a phone, and never timed for speed (the ice pattern costs 27 samples a pixel on the body while a winter Aura is worn; `keepPace` relieves the place, not the body). The form and finish chosen in winter stay on the device: the database has no columns for them yet, and a step will add them before athletes get the theme. Everything here is the owner's to accept or change before anyone else sees it.
+| Place | Feel | What is in it | What moves |
+| --- | --- | --- | --- |
+| **North Pole** | playful | Cottages under snow round a green, striped lamp posts with a string of lights, the pole itself with a gold ball, firs, hills, a low moon | Snow falling, windows glowing, lights twinkling, smoke from the chimneys, northern lights low in the sky |
+| **Christmas penthouse** | warm | A wall of glass over a city at night, a hearth in a pier of dark stone with stockings and a wreath, a decorated tree with presents, polished stone and a round rug | The fire, the tree's lights, snow outside the glass, lit windows across the city |
+| **Alpine retreat** | warm | A chalet's gable end in glass and timber, two ranges at the end of the day with the last sun on one side of each peak, firs, a balcony rail, a fieldstone hearth with green, lights and candles along its beam | The fire, candles, a little snow outside only |
+| **Frozen kingdom** | mystical | A court of clear ice among clusters of crystal, a palace of ice with lit windows and a gate, a frozen fall, mountains of ice, a great pale moon | Light rising through the crystals, light sliding down the fall, motes of ice going up; no snow |
+| **Christmas village** | festive | A market square: stalls with striped valances and goods laid out, iron lamps with a string of lights, a great tree, timbered houses, a church | Snow falling, lights twinkling, the stalls' lamps |
+| **Winter forest** | quiet | Four rounds of firs in deep snow, the moon through them, long shadows across the snow, a cabin far off with one window alight | Mist, the cabin's smoke, and every eleven seconds or so the wind carrying snow across |
+| **Frozen lake** | mystical | Black ice with cracks and bubbles in it, the sky lying in it, lanterns of ice with a candle in each, mountains across the water | The northern lights, stars, a falling star now and then; no snow |
+| **Snowed-in loft** | warm | A training loft in brick and timber: a big iron window with frost in the corners of its panes and snow on the sill, a pull-up rig with rings, wall bars, a stove with its pipe, split logs | The stove's fire, the rings swaying a little, snow outside the window |
+
+How they are made, where that differs from the earlier places:
+- **Depth.** What stands at a distance stands on a round wall of its own radius, so near things pass in front of far ones as the camera goes round (lamp posts before stalls before houses before the church). Trees, crystals, the two Christmas trees and the presents are solids met by the ray.
+- **A phone's picture is narrow**: about seven degrees either side of the athlete. Each place puts what it is about within that, either side of the athlete or over their head (the hearth to one side and the view to the other; the great tree behind the head).
+- **Firelight wavers** on whoever stands by a fire: a place may name one of the two lights from behind (`SceneDef.fire`), and the stage varies it.
+- **Changing from one winter place to another**, a gust of snow crosses the picture and the new place is what it leaves (`uGust`). Not on first showing a place, and not for someone who asked for less movement.
+- **Snow settles**: over two and a half minutes the path at the North Pole and the bare stones of the village square go under (`uSettle`), and start afresh when the place is put up again.
+
+**What the character can wear** (stage two, 2026-12-03). Nineteen things in eight places on the body, one to a place, each in five colourways (Red, Ice blue, Pine green, Midnight, Cream; the crown and the snowflake pin are ice and have none). Data in `src/theme/wear.ts`; all of it is everyone's from the start.
+
+| Where | What |
+| --- | --- |
+| Head | Santa hat · long Santa hat · bobble hat · beanie · snowflake crown · reindeer antlers |
+| Ears | Earmuffs (with any hat) |
+| Neck | Knotted scarf (striped) · long scarf · shawl |
+| Top | Festive sweater (a band of knitted snowflakes across the chest and round each sleeve) · winter knit (the same, plain) |
+| Hands | Gloves · mittens with a fur cuff |
+| Legs | Leg warmers · festive socks (striped) |
+| Feet | Winter boots with a fur cuff |
+| Small things | A bell on a ribbon · a snowflake pin on the waistband · a glass ornament on a wristband |
+
+- **Each thing is a file of its own** for each of the two Aura characters (`public/characters/wear/`, built by `npm run winter:build` from `scripts/character/winter.ts`), on the shared skeleton. Only what someone has on is fetched (52 to 375 kB each). The six character files are not touched.
+- **Worn close** (sweater, gloves, mittens, socks, leg warmers, boots, shawl, the scarf round the neck): the body's own surface inside the garment's outline, raised by the thickness of the cloth and held by the bones exactly as the skin under it. It moves as the body does in every movement because it *is* the body's surface. The skin it covers is left out while it is on (`Look.hide`, boxes in the body's rest space), so nothing can show through; her own top is not drawn under a sweater. This is the laid-over way (§2 says why her top is not made so): it is safe here because the skin beneath is not drawn at all.
+- **Made to a shape** (hats, crown, antlers, earmuffs, bell, pin, ornament): modelled, and held by the head, or by the bones of the skin they sit on. A hat is shaped over the head *and her hair*, so it fits both characters.
+- **What hangs, hangs** (`HANG` in `body/skinning.ts`): the tail of a Santa hat and the ends of a scarf are built lying straight and say where they hang from. The shared skinning text bends them the way gravity pulls, as the bone they hang from sees it, so they fall towards the floor in a handstand and hang from the neck in a push-up; told a moment late, so they swing and settle. They lie on the floor instead of passing through it. Because it is in the shared text, the shadow and the Aura's outline follow.
+- **Leg warmers go into boots**: with boots on, what is worn on the leg is not drawn below the boot's fur.
+- **Under an Aura** a thing worn is treated as her top and the shorts are: working muscles show through thick cloth by their middles only, and frost takes it less than skin.
+- **Kept with the account** (migration 0018: `form_winter`, `finish_winter`, `wear`). Worn in Winter Wonderland only; another theme keeps the choice and shows nothing. Never in an assessment.
+
+**Small things** (stage two): the theme has a voice of its own (`winter` in `voice.ts`: the Aura voice with a little of the season; ending a workout asks *Ho ho ho! Do you wish to be put on the naughty list?*, the owner's line); an unlock is celebrated in falling snowflakes; putting on another winter Aura sends frost over the body, which clears to where that Aura has it.
+
+**Seen** (stage two). Every place at phone and wide size from the front and from behind; all eight at 60 frames a second on this computer. A full outfit on both characters standing, and in a handstand, a push-up, a pull-up and an L-sit; every head piece close up; inside the app: dressing in the Character Studio, two places and the gust between them, a workout in the chalet, the question on ending it (14 checks). Found and corrected while looking: a hard line across the North Pole's snow, glints drawn as dashes, the forest's nearest firs drawn as blocks, frost over the whole loft window, the sweater open at the shoulders, leg warmers showing through boots, scarf ends like a necktie.
+
+**Not built**: presents or ornaments that move on their own in a place; reflections of the coloured lights on the character (the light from behind is one warm colour); a hat for the Goku or Baki characters (the files are made for the Aura build, which is winter's).
+
+**Honest limits.** Everything here was judged from stills on a computer, not on a phone, and never timed there: the ice pattern costs 27 samples a pixel on the body while a winter Aura is worn, the frozen kingdom meets up to nine crystals and paints them again in the ice, and `keepPace` relieves the place, not the body. Places are painted by rule, so stylised: the city is three rows of towers, a cottage is a gable seen flat. A thing worn close is as tight as the body under it: a sweater shows the shoulders and chest it lies on, it does not hang loose. Mittens show the fingers a little. In a handstand the long scarf's ends fall past the face, as cloth would. The floor a hanging thing lies on is the stage's floor: on a raised bar or box it would pass through that. The shawl and the sweater are drawn to the neck by a straight edge. Everything here is the owner's to accept or change before anyone else sees it.
 

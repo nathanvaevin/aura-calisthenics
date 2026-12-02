@@ -23,9 +23,15 @@ describe('the places a character can stand in', () => {
   })
 
   it('every theme has a stage, every stage a plain look and something to choose', () => {
-    // The winter stage has its plain look only, until its places are made (the next stage of Winter Wonderland): it is not in STAGES yet.
     for (const id of THEME_IDS) expect([...STAGES, 'winter']).toContain(stageKeyOf(THEMES[id].universe, THEMES[id].variant))
+    // Winter Wonderland has eight places of its own, on its own stage and no other; none is anyone's to start with (no default, no signature).
+    const winter = scenesOn('winter')
+    expect(winter.map((s) => s.id)).toEqual(['north-pole', 'penthouse', 'alpine', 'kingdom', 'village', 'forest', 'lake', 'loft'])
+    for (const s of winter) { expect(Object.keys(s.on), s.id).toEqual(['winter']); expect(s.signature, s.id).toBeUndefined(); expect(s.paint, s.id).toBeGreaterThanOrEqual(13) }
+    expect(DEFAULT_SCENE.winter).toBeUndefined()
     expect(PLAIN.winter.name.length).toBeGreaterThan(2)
+    // Half of them have snow coming down; three are warm rooms, with a fire that wavers on whoever stands by it.
+    expect(winter.filter((s) => s.fire).map((s) => s.id)).toEqual(['penthouse', 'alpine', 'loft'])
     for (const stage of STAGES) {
       expect(PLAIN[stage].name.length).toBeGreaterThan(2)
       expect(scenesOn(stage).length, stage).toBeGreaterThan(0)
@@ -56,12 +62,12 @@ describe('the places a character can stand in', () => {
   })
 
   it('has a painting for every place it lists', () => {
-    const source = ['backdrop.ts', 'signature.ts'].map((f) => readFileSync(resolve(__dirname, f), 'utf8')).join('\n')
+    const source = ['backdrop.ts', 'signature.ts', 'winterPlaces.ts'].map((f) => readFileSync(resolve(__dirname, f), 'utf8')).join('\n')
     for (const s of SCENES) expect(new RegExp(`SCENE == ${s.paint}\\b`).test(source), s.id).toBe(true)
   })
 
   it('names no function of its own after one the language has: that painting would not compile, and stay black', () => {
-    const source = ['backdrop.ts', 'signature.ts'].map((f) => readFileSync(resolve(__dirname, f), 'utf8')).join('\n')
+    const source = ['backdrop.ts', 'signature.ts', 'winterPlaces.ts'].map((f) => readFileSync(resolve(__dirname, f), 'utf8')).join('\n')
     const own = [...source.matchAll(/^\s*(?:float|vec[234]|mat[234]|bool|int|void)\s+(\w+)\s*\(/gm)].map((m) => m[1])
     expect(own.length).toBeGreaterThan(10)
     const taken = 'sign abs floor ceil fract mod min max clamp mix step smoothstep length distance dot cross normalize reflect refract sin cos tan asin acos atan pow exp log exp2 log2 sqrt inversesqrt round trunc transpose inverse texture any all not equal dFdx dFdy fwidth radians degrees'.split(' ')

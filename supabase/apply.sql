@@ -5,7 +5,7 @@
 -- once. It creates the schema, the access rules and the catalog + demo data.
 -- See supabase/README.md for the full setup, including Google sign-in.
 --
--- Contents: 0001_core.sql, 0002_storage.sql, 0003_evidence_observed.sql, 0004_assessments.sql, 0005_places.sql, 0006_live.sql, 0007_coach_access.sql, 0008_course_weeks_and_station_mode.sql, 0009_visual_content.sql, 0010_start_over.sql, 0011_personal_style.sql, 0012_ratings_open.sql, 0013_more_themes.sql, 0014_coach_sees_training.sql, 0015_block_name_and_unit.sql, 0016_block_complete.sql, 0017_course_link_switch.sql, then seed.sql.
+-- Contents: 0001_core.sql, 0002_storage.sql, 0003_evidence_observed.sql, 0004_assessments.sql, 0005_places.sql, 0006_live.sql, 0007_coach_access.sql, 0008_course_weeks_and_station_mode.sql, 0009_visual_content.sql, 0010_start_over.sql, 0011_personal_style.sql, 0012_ratings_open.sql, 0013_more_themes.sql, 0014_coach_sees_training.sql, 0015_block_name_and_unit.sql, 0016_block_complete.sql, 0017_course_link_switch.sql, 0018_winter.sql, then seed.sql.
 
 
 -- ════════════════════════════════════════════════════════════════════════
@@ -1933,6 +1933,26 @@ create policy enrollments_join on public.course_enrollments for insert to authen
     public.coaches_course(course_id)
     or (athlete_id = auth.uid() and exists (select 1 from public.courses c where c.id = course_id and c.status = 'active' and c.link_open))
   );
+
+
+-- ════════════════════════════════════════════════════════════════════════
+-- 0018_winter.sql
+-- ════════════════════════════════════════════════════════════════════════
+
+-- Winter Wonderland: the winter Aura and finish someone chose, and what their character wears.
+--
+-- A fourth universe (2026-12). Its Aura and finish are kept like those of the other three, a column each. What a
+-- character has on is one small document: a slot (head, neck, hands…) to the thing worn there and its colourway. The
+-- app knows which things exist and drops a name it does not know, so the database only checks that it is an object of
+-- a sensible size.
+--
+-- Presentation only: nothing here is read by a rating. Nothing stored is changed. Safe to run twice.
+
+alter table public.athlete_identity
+  add column if not exists form_winter text check (length(form_winter) <= 40),
+  add column if not exists finish_winter text check (length(finish_winter) <= 40),
+  add column if not exists wear jsonb not null default '{}'::jsonb
+    check (jsonb_typeof(wear) = 'object' and pg_column_size(wear) <= 2000);
 
 
 -- ════════════════════════════════════════════════════════════════════════

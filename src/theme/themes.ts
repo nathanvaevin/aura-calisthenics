@@ -23,7 +23,7 @@ export type ThemeId = (typeof THEME_IDS)[number]
 export const UNIVERSE_IDS = ['aura', 'power', 'iron', 'winter'] as const
 export type UniverseId = (typeof UNIVERSE_IDS)[number]
 
-export type VoiceId = 'aura' | 'power' | 'iron'
+export type VoiceId = 'aura' | 'power' | 'iron' | 'winter'
 
 export interface AppTheme {
   id: ThemeId
@@ -77,7 +77,7 @@ export const THEMES: Record<ThemeId, AppTheme> = {
   winter: {
     id: 'winter', name: 'Winter Wonderland', line: 'The cold is where it shows.',
     blurb: 'Deep night blue, frost and northern light. Eight winter Auras, and the body turns to ice with them.',
-    scheme: 'dark', universe: 'winter', voice: 'aura', chrome: '#060a14',
+    scheme: 'dark', universe: 'winter', voice: 'winter', chrome: '#060a14',
     type: 'Instrument Serif', tone: 'Quiet, bright, a little festive',
   },
 }

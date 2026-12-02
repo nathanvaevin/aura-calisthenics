@@ -156,6 +156,7 @@ export class Stage {
   /** Two or more performers stand side by side. */
   set pair(on: boolean) { this.place.pair = on }
   private facing = 0
+  private fire: SceneDef['fire']
   /** Puts the place round the subject, and turns it so that what it is about lies behind it as seen now. */
   face() { this.facing = this.view.azimuth; this.place.face(this.facing, this.view.target.x, this.view.target.z) }
 
@@ -165,6 +166,7 @@ export class Stage {
    */
   setLook(own: StageLook, scene?: SceneDef, on: StageKey = 'aura') {
     const look = sceneLook(own, scene)
+    this.fire = scene?.fire
     this.place.set(scene?.paint ?? 0, scene?.on[on] ?? 1)
     this.look = look
     ;(this.scene.background as Color).set(look.backdrop)
@@ -268,7 +270,10 @@ export class Stage {
       this.sun.position.set(target.x + this.back.x * 2.6, target.y + this.look.sun.lift, target.z + this.back.z * 2.6)
       this.sun.lookAt(this.camera.position.x, this.sun.position.y, this.camera.position.z)
     }
-    this.place.update(this.renderer, this.camera, STILL?.matches ? 0 : performance.now() / 1000)
+    const seconds = STILL?.matches ? 0 : performance.now() / 1000
+    // Firelight wavers on whoever stands by it.
+    if (this.fire) this.rims[this.fire.rim].intensity = this.look.rims[this.fire.rim].power * (1 + this.fire.amount * (0.5 * Math.sin(seconds * 9.1) + 0.3 * Math.sin(seconds * 14.7 + 1) + 0.2 * Math.sin(seconds * 23.3 + 2)))
+    this.place.update(this.renderer, this.camera, seconds)
     this.renderer.render(this.scene, this.camera)
   }
 

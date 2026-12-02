@@ -230,7 +230,7 @@ describe('voice', () => {
     for (const key of VOICE_KEYS) {
       const holes = (s: string) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort().join()
       const want = holes(linesOf(key, 'aura')[0])
-      for (const voice of ['aura', 'power', 'iron'] as const) for (const line of linesOf(key, voice)) {
+      for (const voice of ['aura', 'power', 'iron', 'winter'] as const) for (const line of linesOf(key, voice)) {
         expect(line.length, `${key}/${voice}`).toBeGreaterThan(0)
         expect(holes(line), `${key}/${voice}`).toBe(want)
       }

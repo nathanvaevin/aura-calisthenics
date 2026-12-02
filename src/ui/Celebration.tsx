@@ -58,6 +58,35 @@ function Burst({ universe, colour, level }: { universe: UniverseId; colour: stri
       </div>
     )
   }
+  if (universe === 'winter') {
+    // Snow: flakes come down across the whole screen, each at its own pace and turning, over a quiet glow.
+    const spread = (i: number, k: number) => { const v = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return v - Math.floor(v) }
+    return (
+      <div className="pointer-events-none absolute inset-0 overflow-hidden">
+        <motion.span
+          className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full"
+          style={{ width: 300 + level * 60, height: 300 + level * 60, background: `radial-gradient(circle, ${colour} 0%, transparent 68%)`, filter: 'blur(44px)', mixBlendMode: 'screen' }}
+          initial={{ scale: 0.3, opacity: 0 }} animate={{ scale: 1, opacity: 0.42 + level * 0.05 }} transition={{ duration: 1.4, ease: EASE }}
+        />
+        {Array.from({ length: 16 + level * 4 }, (_, i) => {
+          const size = 10 + spread(i, 1) * 20
+          return (
+            <motion.svg
+              key={i} viewBox="-12 -12 24 24" className="absolute" style={{ left: `${spread(i, 2) * 100}%`, top: -40, width: size, height: size, color: i % 4 === 0 ? colour : '#ffffff' }}
+              initial={{ y: 0, opacity: 0, rotate: 0 }} animate={{ y: '112vh', opacity: [0, 0.9, 0.9, 0], rotate: (spread(i, 3) - 0.5) * 360, x: [0, (spread(i, 4) - 0.5) * 60, 0] }}
+              transition={{ duration: 4.2 + spread(i, 5) * 3.4, delay: spread(i, 6) * 1.6, ease: 'linear' }}
+            >
+              {[0, 60, 120].map((a) => (
+                <g key={a} transform={`rotate(${a})`} stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" fill="none">
+                  <path d="M0 -10 V10 M-3 -7 L0 -4.5 L3 -7 M-3 7 L0 4.5 L3 7" />
+                </g>
+              ))}
+            </motion.svg>
+          )
+        })}
+      </div>
+    )
+  }
   return (
     <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
       {Array.from({ length: 3 + level }, (_, i) => (

@@ -7,6 +7,7 @@ import { MUSCLE_GLOW, performerOf, type Look } from '@/theme/cast'
 import { MIN_INTENSITY, formsFor, personalOf, type CharacterId } from '@/theme/personal'
 import { THEMES, UNIVERSES, finishOf, formOf, type ThemeId } from '@/theme/themes'
 import { useStanding, useWearing } from '@/theme/useTheme'
+import { SLOT_NAMES, WEARS, WEAR_COLOURS, WEAR_SLOTS, piecesOf, wearById, wearColour, wearIn, type WearSlot } from '@/theme/wear'
 import { Eyebrow, Segmented, Toggle } from '@/ui/primitives'
 import { Stage3D } from '@/ui/Stage3D'
 import { isCurrentRevision } from '@/visual/revisions'
@@ -54,9 +55,13 @@ export function CharacterStudio({ theme }: { theme?: ThemeId }) {
   /** A form being looked at. A locked one can be seen here, and is never saved. */
   const [trying, setTrying] = useState<string | null>(null)
   const [moving, setMoving] = useState<string | null>(null)
+  /** Which part of the body is being dressed. */
+  const [slot, setSlot] = useState<WearSlot>('head')
+  const wears = WEARS.includes(universe)
+  const on = personal.wear?.[slot]
   const shown = forms.find((f) => f.form.id === trying) ?? saved
 
-  const look: Look = { theme: theme ?? worn.theme, universe, character, form: formOf(universe, shown.form.id), finish: finishOf(universe, personal.finishes[universe]), intensity: personal.intensity / 100, scene: place }
+  const look: Look = { theme: theme ?? worn.theme, universe, character, form: formOf(universe, shown.form.id), finish: finishOf(universe, personal.finishes[universe]), intensity: personal.intensity / 100, scene: place, wear: wears ? piecesOf(personal.wear) : undefined }
 
   // Only what the owner has approved moves here: the published demonstrations of this character.
   const moves = useMemo(
@@ -137,6 +142,63 @@ export function CharacterStudio({ theme }: { theme?: ThemeId }) {
           )}
           {admin && <p className="mt-2.5 text-[12px] text-ink-3">As an administrator you can wear every one. Athletes earn them.</p>}
         </section>
+
+        {wears && (
+          <section data-wear>
+            <Eyebrow className="mb-2.5">Wear</Eyebrow>
+            {/* One part of the body at a time: what there is for it, then the colour. A dot marks a part that has something on. */}
+            <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1" role="tablist" aria-label="What to dress">
+              {WEAR_SLOTS.map((sl) => (
+                <button
+                  key={sl} role="tab" aria-selected={slot === sl} data-wear-slot={sl} onClick={() => setSlot(sl)}
+                  className={cx('pressable relative shrink-0 rounded-full border px-3.5 py-1.5 text-[12.5px] font-medium', slot === sl ? 'border-ink bg-ink text-bg' : 'border-line bg-surface text-ink-2 hover:border-line-strong')}
+                >
+                  {SLOT_NAMES[sl]}
+                  {personal.wear?.[sl] && <span className="absolute -top-0.5 -right-0.5 h-2 w-2 rounded-full bg-(--accent) ring-2 ring-(--bg)" />}
+                </button>
+              ))}
+            </div>
+            <div className="mt-2.5 grid grid-cols-2 gap-2">
+              <button
+                aria-pressed={!on} data-wear-item="none" onClick={() => { setStyle({ wear: { [slot]: undefined } }, 'character'); setPreview('base') }}
+                className={cx('pressable flex items-center justify-between gap-2 rounded-card border p-2.5 text-left text-[13px] font-medium', !on ? 'border-ink bg-surface-2' : 'border-line bg-surface hover:border-line-strong')}
+              >
+                Nothing{!on && <Check size={14} className="shrink-0" />}
+              </button>
+              {wearIn(slot).map((w) => {
+                const worn = on?.item === w.id
+                return (
+                  <button
+                    key={w.id} aria-pressed={worn} data-wear-item={w.id}
+                    onClick={() => { setStyle({ wear: { [slot]: { item: w.id, colour: on?.colour ?? WEAR_COLOURS[0].id } } }, 'character'); setPreview('base') }}
+                    className={cx('pressable flex items-center justify-between gap-2 rounded-card border p-2.5 text-left text-[13px] font-medium', worn ? 'border-ink bg-surface-2' : 'border-line bg-surface hover:border-line-strong')}
+                  >
+                    <span className="min-w-0 truncate">{w.name}</span>{worn && <Check size={14} className="shrink-0" />}
+                  </button>
+                )
+              })}
+            </div>
+            {on && wearById[on.item] && (
+              <>
+                {!wearById[on.item].fixed && (
+                  <div className="mt-3 flex items-center gap-2.5" role="radiogroup" aria-label="Colour">
+                    {WEAR_COLOURS.map((c) => (
+                      <button
+                        key={c.id} role="radio" aria-checked={on.colour === c.id} aria-label={c.name} title={c.name} data-wear-colour={c.id}
+                        onClick={() => setStyle({ wear: { [slot]: { item: on.item, colour: c.id } } }, 'character')}
+                        className={cx('pressable h-9 w-9 rounded-full border-2', on.colour === c.id ? 'border-ink' : 'border-transparent')}
+                      >
+                        <span className="block h-full w-full rounded-full border border-line" style={{ background: `linear-gradient(135deg, ${c.main} 62%, ${c.trim} 62%)` }} />
+                      </button>
+                    ))}
+                    <span className="text-[12.5px] text-ink-2">{wearColour(on.colour).name}</span>
+                  </div>
+                )}
+                <p className="mt-2.5 text-[12.5px] leading-relaxed text-ink-2">{wearById[on.item].line}</p>
+              </>
+            )}
+          </section>
+        )}
 
         {places.length > 0 && (
           <section data-places>

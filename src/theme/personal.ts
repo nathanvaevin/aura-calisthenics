@@ -8,6 +8,8 @@
 import type { Athlete } from '@/domain/types'
 import { AURA_CLASSES } from '@/domain/scoring/config'
 import { THEMES, UNIVERSES, formOf, finishOf, isThemeId, type Finish, type Form, type ThemeId, type UniverseId, type Unlock } from './themes'
+import { WEARS, cleanWorn, piecesOf, type Worn } from './wear'
+import type { WornPiece } from '@/visual/wear'
 
 export type CharacterId = 'male' | 'female'
 
@@ -22,6 +24,8 @@ export interface Personal {
   intensity: number
   /** Show the working muscles on demonstrations. */
   muscles: boolean
+  /** What the character has on, where its universe has things to wear (`wear.ts`). Unset: nothing. */
+  wear?: Worn
   /** When each step of personalization was last completed. */
   steps: Partial<Record<Step, string>>
 }
@@ -36,12 +40,17 @@ export const DEFAULT_PERSONAL: Personal = { theme: 'dark', forms: {}, finishes: 
 export function personalOf(a: Pick<Athlete, 'style'> | null | undefined): Personal {
   const s = a?.style
   if (!s) return DEFAULT_PERSONAL
-  return {
+  const out: Personal = {
     ...DEFAULT_PERSONAL, ...s,
     theme: isThemeId(s.theme) ? s.theme : 'dark',
     intensity: Math.max(0, Math.min(100, Math.round(s.intensity ?? DEFAULT_PERSONAL.intensity))),
     forms: s.forms ?? {}, finishes: s.finishes ?? {}, steps: s.steps ?? {},
   }
+  // What is worn: only things that exist, and no entry at all for someone with nothing on.
+  const wear = cleanWorn(s.wear)
+  if (Object.keys(wear).length) out.wear = wear
+  else delete out.wear
+  return out
 }
 
 // ── Unlocks ──────────────────────────────────────────────────────────────
@@ -104,6 +113,8 @@ export interface Wearing {
   intensity: number
   /** The place the character stands in (`visual/scenes.ts`), when one is chosen and released. Unset: the stage's own plain look. */
   scene?: string
+  /** What it has on: only in a universe that has things to wear. */
+  wear?: WornPiece[]
 }
 
 /**
@@ -117,7 +128,8 @@ export function wearing(p: Personal, standing: Standing, released: Released = {}
   const universe = THEMES[theme].universe
   const chosen = formOf(universe, p.forms[universe])
   const form = admin || isUnlocked(chosen.unlock, standing) ? chosen : UNIVERSES[universe].list[0]
-  return { theme, universe, character: p.character ?? 'male', form, finish: finishOf(universe, p.finishes[universe]), intensity: p.intensity / 100 }
+  const wear = WEARS.includes(universe) ? piecesOf(p.wear) : []
+  return { theme, universe, character: p.character ?? 'male', form, finish: finishOf(universe, p.finishes[universe]), intensity: p.intensity / 100, ...(wear.length ? { wear } : {}) }
 }
 
 /** The forms of a universe with what this athlete may do with each. */

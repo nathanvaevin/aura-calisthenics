@@ -6,8 +6,8 @@ import { BONES, PARENT, type Skeleton } from '../../src/visual/body/skeleton'
 
 export interface Part {
   name: string
-  /** A material slot by name; the renderer supplies the actual look. */
-  material: 'skin' | 'cloth' | 'hair' | 'accent'
+  /** A material slot by name; the renderer supplies the actual look. Something worn in winter names its own (`scripts/character/winter.ts`). */
+  material: 'skin' | 'cloth' | 'hair' | 'accent' | (string & {})
   pos: Float32Array
   nrm: Float32Array
   idx: Uint32Array
@@ -17,6 +17,12 @@ export interface Part {
   muscle?: Uint8Array
   /** How far each vertex gives to gravity, 0..255. Only on a character that has soft tissue. */
   soft?: Uint8Array
+  /**
+   * A part that hangs (the tail of a hat, the end of a scarf), per vertex: (how long a stretch it bends over, where
+   * it hangs from) and (which way it lies at rest, which bone's gravity it answers to). See `HANG` in `skinning.ts`.
+   */
+  hang0?: Float32Array
+  hang1?: Float32Array
 }
 
 const FLOAT = 5126, UBYTE = 5121, UINT = 5125, USHORT = 5123
@@ -74,6 +80,10 @@ export function writeGlb(sk: Skeleton, parts: Part[], extras: Record<string, unk
       WEIGHTS_0: accessor({ bufferView: view(p.weights, ARRAY_BUFFER), componentType: UBYTE, normalized: true, count, type: 'VEC4' }),
     }
     if (p.muscle) attributes._MUSCLE = accessor({ bufferView: view(p.muscle, ARRAY_BUFFER), componentType: UBYTE, count, type: 'VEC4' })
+    if (p.hang0 && p.hang1) {
+      attributes._HANG0 = accessor({ bufferView: view(p.hang0, ARRAY_BUFFER), componentType: FLOAT, count, type: 'VEC4' })
+      attributes._HANG1 = accessor({ bufferView: view(p.hang1, ARRAY_BUFFER), componentType: FLOAT, count, type: 'VEC4' })
+    }
     if (p.soft) attributes._SOFT = accessor({ bufferView: view(p.soft, ARRAY_BUFFER), componentType: UBYTE, normalized: true, count, type: 'SCALAR' })
     const indices = accessor({
       bufferView: view(small ? new Uint16Array(p.idx) : p.idx, ELEMENT_ARRAY_BUFFER),

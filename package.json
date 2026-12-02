@@ -17,6 +17,7 @@
     "deploy": "sh scripts/deploy.sh",
     "deploy:forward": "sh scripts/deploy-forward.sh",
     "character:build": "tsx scripts/character/build.ts",
+    "winter:build": "tsx scripts/character/winter.ts",
     "icons": "node scripts/icons.mjs"
   },
   "dependencies": {

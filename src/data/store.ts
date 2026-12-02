@@ -13,6 +13,7 @@ import { adaptTarget, skillStatuses } from '@/domain/scoring/skills'
 import { startOfWeek } from '@/domain/scoring/aura'
 import { courseFromTemplate, uid } from './courseTemplates'
 import { DEFAULT_PERSONAL, MIN_INTENSITY, personalOf, type Personal, type Step } from '@/theme/personal'
+import { cleanWorn } from '@/theme/wear'
 import type { ThemeId } from '@/theme/themes'
 import type { Tones } from '@/theme/tones'
 import { ME, buildWorld, isoDay, sampleCommunity } from './seed'
@@ -473,6 +474,8 @@ export const useStore = create<State>()(
           const style: Personal = {
             ...was, ...patch,
             forms: { ...was.forms, ...patch.forms }, finishes: { ...was.finishes, ...patch.finishes },
+            // One thing for a slot; a slot set to nothing is taken off.
+            wear: patch.wear ? cleanWorn({ ...was.wear, ...patch.wear }) : was.wear,
             steps: step ? { ...was.steps, [step]: new Date().toISOString() } : was.steps,
           }
           return { athletes: { ...s.athletes, [me.id]: { ...me, style } } }

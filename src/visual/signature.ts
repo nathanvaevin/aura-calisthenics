@@ -5,10 +5,10 @@
  * 8 · Aura inside: a training hall with a round window, a rack before it.
  * 9 · Aura outside: a stone terrace over the sea at the end of the day, a rack on it.
  * 10 · The pit: a ring of planks and sand with a crowd round it (Baki).
- * 11 · World ring: a disc of stone afloat among nebulae (Goku); 12 is the same in ink on paper.
+ * 11 · Universe Tournament: a disc of stone afloat among nebulae (Goku); 12 is the same in ink on paper.
  *
  * All drawn for this app, from rules. Emblems and patterns are ours: a brush
- * ring, the six circles, the Aura wordmark. Nothing here is taken from a picture.
+ * ring, the Aura wordmark. Nothing here is taken from a picture.
  *
  * A place faces -z: what it is about stands there, and `Backdrop.facing`
  * turns that behind the subject for the angle an exercise is shown from.
@@ -258,7 +258,7 @@ export const SIGNATURE = /* glsl */ `
 #endif
 
 #if SCENE == 11 || SCENE == 12
-  // ── World ring ───────────────────────────────────────────────────────────
+  // ── Universe Tournament ──────────────────────────────────────────────────
   const float DISC = 8.6;
   // The sky all round, above and below, laid out flat from straight underneath so that it has no seam.
   vec2 lay(vec3 d) { return d.xz / (1.06 + d.y); }
@@ -275,12 +275,6 @@ export const SIGNATURE = /* glsl */ `
     vec2 off = fract(sp) - 0.5 - (vec2(hash(cell + 1.0), hash(cell + 2.0)) - 0.5) * 0.7;
     c += vec3(1.0, 0.95, 0.88) * smoothstep(0.13, 0.0, length(off)) * step(0.93, hash(cell)) * (0.6 + 0.4 * sin(uTime * (0.8 + 2.0 * hash(cell + 3.0)) + hash(cell + 5.0) * 6.28));
     return c;
-  }
-  // How far a place on the disc is from the nearest inlaid line: the six circles of the Aura wheel, and the circle round them.
-  float inlay(vec2 p) {
-    float m = abs(length(p) - 5.6);
-    for (int i = 0; i < 6; i++) { float a = float(i) * 1.0471976; m = min(m, abs(length(p - 2.8 * vec2(sin(a), -cos(a))) - 2.8)); }
-    return m;
   }
 #endif
 `
@@ -561,23 +555,16 @@ export const SIGNATURE_MAIN = /* glsl */ `
       stone *= 0.72 + 0.5 * fbm(g.xz * 1.9);
       float jr = abs(fract(r / 1.43 + 0.5) - 0.5) * 1.43, jt = abs(fract(bl + 0.5) - 0.5) / blocks * 6.28318 * r;
       float joint = 1.0 - smoothstep(0.012, 0.026 + aa, min(jr, jt));
-      float line = inlay(g.xz);
-      // Fading towards the camera: a screen's controls lie over that part of the floor.
-      float near = 1.0 - 0.85 * smoothstep(0.9, 2.9, g.z);
-      float gold = (1.0 - smoothstep(0.03, 0.034 + aa * 1.5, line)) * near;
+      // The floor is cut stone and nothing else: the pattern once inlaid in it was taken out at the owner's word (2026-12-02).
       if (paper) {
         stone = mix(sheet, vec3(0.8, 0.79, 0.78), alt * 0.6 + 0.25 * fbm(g.xz * 1.2));
         stone = mix(stone, vec3(0.36, 0.36, 0.4), joint * 0.6);
-        stone = mix(stone, vec3(0.86, 0.3, 0.17), gold * 0.85);
         stone = mix(stone, vec3(0.1, 0.1, 0.12), smoothstep(DISC - 0.1 - aa, DISC - 0.07, r));
         // A washed edge, so the subject stands on clean paper.
         col = mix(stone, sheet, 0.35 * smoothstep(1.2, 0.2, r));
       } else {
         stone *= 1.0 - 0.7 * joint;
         stone *= 0.62 + 0.38 * smoothstep(0.0, 7.0, r) + 0.3 * exp(-r * r * 0.12);
-        float pulse = 0.6 + 0.4 * sin(uTime * 0.9 - r * 0.8);
-        stone = mix(stone, vec3(1.0, 0.66, 0.28) * (0.65 + 0.4 * pulse), gold);
-        stone += vec3(1.0, 0.45, 0.12) * exp(-line * 9.0) * 0.16 * pulse * near;
         stone += vec3(1.0, 0.55, 0.2) * (smoothstep(DISC - 0.16, DISC - 0.05, r) * 0.9 + 0.25 * exp(-(DISC - r) * 1.6));
         col = stone;
       }

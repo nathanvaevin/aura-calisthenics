@@ -7,6 +7,7 @@
  */
 import type { BuildId } from './body/skeleton'
 import type { UniverseId } from '@/theme/themes'
+import type { WornPiece } from './wear'
 
 export interface StageLook {
   backdrop: string
@@ -142,6 +143,8 @@ export interface PerformerStyle {
   universe: UniverseId; variant?: string; skin?: string; hair?: string; accent?: string
   /** The place it stands in (`scenes.ts`). Left out: the stage's own plain look. */
   scene?: string
+  /** What it has on (`wear.ts`). Left out: nothing but its own kit. */
+  wear?: WornPiece[]
 }
 
 /** How a performer is drawn and staged: its universe's style, with the variant its theme asks for laid over it. */
