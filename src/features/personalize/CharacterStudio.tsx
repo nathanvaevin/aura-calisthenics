@@ -35,8 +35,8 @@ const LOOKS_AT: Record<WearSlot, CloseUp> = { head: 'head', ears: 'head', neck: 
  * things to choose between (`Tab`), and for the one that is open, its choices
  * side by side, to be swiped through. A choice is worn the moment it is
  * touched, and saved. The dock tells the stage how much of it it covers, so
- * the character stands in the part that is free; closed, the character has
- * the screen. With room for two columns the dock stands beside the stage.
+ * the character stands in the part that is free; closed (a touch on the
+ * character, the small arrow, or the open tab), the character has the screen. With room for two columns the dock stands beside the stage.
  *
  * It fills whatever it is put in (give that a size, and make it `relative`).
  * It previews; it does not generate, review or publish anything. This file
@@ -338,6 +338,8 @@ export function CharacterStudio({ theme, onBack, onTheme }: { theme?: ThemeId; o
         <Stage3D
           cast={cast} fill safe={{ top: cover.top, bottom: wide ? 0 : cover.bottom }} controls="spin" activate="large" margin={preview === 'aura' ? 1.2 : 1.06}
           closeUp={closeUp} opens={place ? THEMES[shownTheme].opens : undefined} label={`Your character, ${shown.form.name}`}
+          // On a phone a touch on the character puts the dock away, and the next brings it back (the owner's request, 2026-12-03); a drag still turns it.
+          onTap={wide ? undefined : () => setOpen((was) => !was)}
         />
         <div className="pointer-events-none absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-black/55 to-transparent" />
         <div ref={top} className="safe-top pointer-events-none absolute inset-x-0 top-0">

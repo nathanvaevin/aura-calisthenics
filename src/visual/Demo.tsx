@@ -17,7 +17,7 @@ export interface DemoHandle { /** The Aura let go at once: everyone on stage, or
  *
  * This file brings in the 3D engine: load it lazily.
  */
-export default function Demo({ cast, ratio = 1, controls = 'simple', margin, angle: opening, className, handle, label, fill, safe, activate, calling, onActivate, closeUp, opens }: {
+export default function Demo({ cast, ratio = 1, controls = 'simple', margin, angle: opening, className, handle, label, fill, safe, activate, calling, onActivate, closeUp, opens, onTap }: {
   cast: PerformerSpec[]
   /** Width over height of the stage. */
   ratio?: number
@@ -43,6 +43,8 @@ export default function Demo({ cast, ratio = 1, controls = 'simple', margin, ang
   closeUp?: CloseUp | null
   /** Once it is first seen, the camera goes all the way round the subject by itself, slowly: to show the place it stands in. */
   opens?: 'round'
+  /** The stage was touched and let go without being dragged (a drag turns the character; a touch that stops it turning by itself is only that). */
+  onTap?: () => void
 }) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const box = useRef<HTMLDivElement>(null)
@@ -113,7 +115,7 @@ export default function Demo({ cast, ratio = 1, controls = 'simple', margin, ang
     }
   }, [key, opening])
 
-  const drag = useRef<{ x: number; y: number } | null>(null)
+  const drag = useRef<{ x: number; y: number; moved: number; stopped: boolean } | null>(null)
   /** Dragging looks round the subject: sideways for an athlete, from above as well in a review. */
   const orbit = controls !== 'none'
   const level = controls !== 'review'
@@ -175,9 +177,9 @@ export default function Demo({ cast, ratio = 1, controls = 'simple', margin, ang
       <canvas
         ref={canvas} role="img" aria-label={label ?? 'Animated demonstration'}
         className={cx('block h-full w-full transition-opacity duration-500', ready ? 'opacity-100' : 'opacity-0', orbit && 'cursor-grab active:cursor-grabbing', orbit && (level ? 'touch-pan-y' : 'touch-none'))}
-        onPointerDown={orbit ? (e) => { if (spin.current) stopTurn(); drag.current = { x: e.clientX, y: e.clientY }; e.currentTarget.setPointerCapture(e.pointerId) } : undefined}
-        onPointerMove={orbit ? (e) => { if (!drag.current) return; player.current?.orbit(e.clientX - drag.current.x, level ? 0 : e.clientY - drag.current.y); drag.current = { x: e.clientX, y: e.clientY } } : undefined}
-        onPointerUp={orbit ? () => { drag.current = null } : undefined}
+        onPointerDown={orbit ? (e) => { const stopped = !!spin.current; if (stopped) stopTurn(); drag.current = { x: e.clientX, y: e.clientY, moved: 0, stopped }; e.currentTarget.setPointerCapture(e.pointerId) } : undefined}
+        onPointerMove={orbit ? (e) => { const d = drag.current; if (!d) return; player.current?.orbit(e.clientX - d.x, level ? 0 : e.clientY - d.y); d.moved += Math.abs(e.clientX - d.x) + Math.abs(e.clientY - d.y); d.x = e.clientX; d.y = e.clientY } : undefined}
+        onPointerUp={orbit ? () => { const d = drag.current; drag.current = null; if (d && d.moved <= 6 && !d.stopped) onTap?.() } : undefined}
         onPointerCancel={orbit ? () => { drag.current = null } : undefined}
         onWheel={orbit && !level ? (e) => player.current?.zoom(e.deltaY > 0 ? 1.06 : 0.94) : undefined}
       />
