@@ -101,7 +101,7 @@ export default function Personalize() {
             {step !== 'done' ? <button className="h-10 px-1 text-[13px] text-ink-3 hover:text-ink" onClick={() => navigate('/profile')}>Later</button> : <span className="w-10" />}
           </header>
 
-          {step !== 'done' && (
+          {step !== 'done' && step !== 'character' && (
             <div className="rise pt-7 pb-5">
               <Eyebrow>Personalize · {at + 1} of {pages.length}{optional ? ' · optional' : ''}</Eyebrow>
               <h1 className="display mt-2 text-[38px] leading-[1.02] sm:text-[48px]">{TITLES[step].title}</h1>
@@ -119,7 +119,8 @@ export default function Personalize() {
                 </section>
               </>
             )}
-            {step === 'character' && <CharacterStudio />}
+            {/* The Studio has a frame as tall as the screen allows between this page's top and its Continue: the character stays in sight while it is chosen. */}
+            {step === 'character' && <div className="relative -mx-5 mt-4 h-[calc(100dvh-9.75rem)] min-h-[520px] overflow-hidden border-y border-line sm:mx-0 sm:rounded-card sm:border lg:h-[calc(100dvh-10.5rem)]" data-studio-step><CharacterStudio /></div>}
             {step === 'goals' && <div className="max-w-xl"><GoalCards options={goals} value={me.athlete.goals} onChange={(g) => updateMe({ goals: g })} /></div>}
             {step === 'about' && <AboutStep />}
             {step === 'sharing' && <SharingStep />}

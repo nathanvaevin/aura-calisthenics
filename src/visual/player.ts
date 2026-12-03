@@ -70,6 +70,21 @@ interface Performer {
   props: Group | null
 }
 
+/**
+ * A part of a standing figure looked at closely (dressing it, in the Character Studio): how far up the figure the
+ * camera looks, as a share of its height, and how near it comes, as a share of the distance the whole figure is seen from.
+ */
+export const CLOSE_UPS = {
+  head: { height: 0.92, near: 0.46 },
+  neck: { height: 0.82, near: 0.5 },
+  top: { height: 0.72, near: 0.62 },
+  middle: { height: 0.6, near: 0.72 },
+  hands: { height: 0.47, near: 0.62 },
+  legs: { height: 0.2, near: 0.56 },
+  feet: { height: 0.09, near: 0.48 },
+} as const
+export type CloseUp = keyof typeof CLOSE_UPS
+
 export const MUSCLE_COLOUR = '#ff2f8f'
 const SETTLE = 2.8
 
@@ -267,17 +282,49 @@ export class Player {
     const a = (view.azimuth * Math.PI) / 180
     const wide = Math.abs(Math.cos(a)) * (hi.x - lo.x) + Math.abs(Math.sin(a)) * (hi.z - lo.z)
     view.target.set((lo.x + hi.x) / 2, (lo.y + hi.y) / 2, (lo.z + hi.z) / 2)
+    this.home = view.target.y
+    this.tall = Math.max(...this.cast.map((p) => p.actor.rig.body.height))
     if (angle === undefined) this.stage.face()
-    this.room = { height: hi.y - lo.y + 0.28, width: wide + 0.34 }
-    view.distance = this.stage.fit(this.room.height, this.room.width, this.margin)
+    this.room = { height: hi.y - lo.y + 0.28, width: wide + 0.34, margin: this.room.margin }
+    view.distance = this.fitted()
   }
-  private room = { height: 2, width: 1 }
-  /** Space left round the subject: more when an Aura needs room to spread. */
-  margin = 1.12
+  private room = { height: 2, width: 1, margin: 1.12 }
+  /** Where the camera looks for the whole figure, and how tall the figure is: what a close-up is measured from. */
+  private home = 0.95
+  private tall = 1.8
+  private closeUp: CloseUp | null = null
+  /** How far the camera has moved in, and up or down, towards a close-up. */
+  private readonly drawn = { lift: 0, near: 1 }
+  /** Looks closely at a part of the figure, or (`null`) at all of it again. It moves there; a figure that is moving is always seen whole. */
+  lookAt(part: CloseUp | null) { this.closeUp = part }
+
+  private frameCloseUp(dt: number) {
+    // The room round the subject changing: the camera goes to it.
+    if (Math.abs(this.wanted - this.room.margin) > 0.0005) {
+      this.room.margin += (this.wanted - this.room.margin) * (dt > 0 ? 1 - Math.exp(-dt * 6) : 1)
+      this.stage.view.distance = this.fitted() * this.drawn.near
+    } else this.room.margin = this.wanted
+    const want = this.closeUp && !this.cast.some((p) => p.motion) ? CLOSE_UPS[this.closeUp] : null
+    const lift = want ? want.height * this.tall - this.home : 0, near = want ? want.near : 1
+    if (!want && Math.abs(this.drawn.near - 1) < 0.002 && Math.abs(this.drawn.lift) < 0.002) { if (this.drawn.near !== 1) { this.drawn.near = 1; this.drawn.lift = 0; this.stage.view.target.y = this.home; this.stage.view.distance = this.fitted() } return }
+    const k = dt > 0 ? 1 - Math.exp(-dt * 5.5) : 1
+    this.drawn.lift += (lift - this.drawn.lift) * k
+    this.drawn.near += (near - this.drawn.near) * k
+    this.stage.view.target.y = this.home + this.drawn.lift
+    this.stage.view.distance = this.fitted() * this.drawn.near
+  }
+  /**
+   * Space left round the subject: more when an Aura needs room to spread. Changed while someone is on stage, the
+   * camera moves to it rather than jumping (the Character Studio goes between an Aura and bare, and back).
+   */
+  get margin() { return this.wanted }
+  set margin(v: number) { this.wanted = v; if (!this.cast.length) this.room.margin = v }
+  private wanted = 1.12
+  private fitted() { return this.stage.fit(this.room.height, this.room.width, this.room.margin) }
 
   resize(width: number, height: number) {
     this.stage.resize(width, height)
-    this.stage.view.distance = this.stage.fit(this.room.height, this.room.width, this.margin)
+    this.stage.view.distance = this.fitted()
     this.stage.render()
   }
 
@@ -289,7 +336,7 @@ export class Player {
   /** Parts of the canvas covered by a screen's own controls: the subject is kept in the band between them (see Stage.setCover). */
   setSafeArea(top: number, bottom: number, now = false) {
     this.stage.setCover(top, bottom, now)
-    if (now) this.stage.view.distance = this.stage.fit(this.room.height, this.room.width, this.margin)
+    if (now) this.stage.view.distance = this.fitted()
   }
   /** Turns the camera round the subject by so many degrees, at the height it is at. */
   turn(degrees: number) { this.stage.view.azimuth += degrees }
@@ -400,7 +447,8 @@ export class Player {
     this.wall = dt
     this.pose(this.playing ? step : dt * 0.35)
     this.wall = 0
-    if (this.stage.settleCover(dt)) this.stage.view.distance = this.stage.fit(this.room.height, this.room.width, this.margin)
+    if (this.stage.settleCover(dt)) this.stage.view.distance = this.fitted()
+    this.frameCloseUp(dt)
     this.stage.render()
     this.frames++
     this.fpsClock += dt

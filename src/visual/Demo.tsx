@@ -1,7 +1,7 @@
 import { useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react'
 import { Pause, Play, Rotate3d, RotateCcw, Sparkles, Zap } from 'lucide-react'
 import { cx } from '@/lib/format'
-import { Player, type PerformerSpec, type PlayerState } from './player'
+import { Player, type CloseUp, type PerformerSpec, type PlayerState } from './player'
 import type { CameraAngle } from './stage'
 
 export interface DemoHandle { /** The Aura let go at once: everyone on stage, or one performer by their place in the cast. */ release: (who?: number) => void; /** The Aura charged, then let go. */ charge: (who?: number) => void; restart: () => void; /** Turns the camera round the subject by so many degrees. */ turn: (degrees: number) => void }
@@ -17,7 +17,7 @@ export interface DemoHandle { /** The Aura let go at once: everyone on stage, or
  *
  * This file brings in the 3D engine: load it lazily.
  */
-export default function Demo({ cast, ratio = 1, controls = 'simple', margin, angle: opening, className, handle, label, fill, safe, activate, calling, onActivate }: {
+export default function Demo({ cast, ratio = 1, controls = 'simple', margin, angle: opening, className, handle, label, fill, safe, activate, calling, onActivate, closeUp }: {
   cast: PerformerSpec[]
   /** Width over height of the stage. */
   ratio?: number
@@ -39,6 +39,8 @@ export default function Demo({ cast, ratio = 1, controls = 'simple', margin, ang
   calling?: boolean
   /** It has been pressed. */
   onActivate?: () => void
+  /** A part of a standing figure to look at closely; the camera moves in on it, and back out when this is taken away. */
+  closeUp?: CloseUp | null
 }) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const box = useRef<HTMLDivElement>(null)
@@ -58,6 +60,10 @@ export default function Demo({ cast, ratio = 1, controls = 'simple', margin, ang
     if (safe) player.current?.setSafeArea(safe.top, safe.bottom, !shown.current)
   }, [safe?.top, safe?.bottom]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  const closeRef = useRef(closeUp), marginRef = useRef(margin)
+  closeRef.current = closeUp; marginRef.current = margin
+  useEffect(() => { player.current?.lookAt(closeUp ?? null) }, [closeUp])
+
   useImperativeHandle(handle, () => ({ release: (who) => player.current?.release(who), charge: (who) => player.current?.charge(who), restart: () => { player.current?.restart(); setPlaying(true) }, turn: (degrees) => player.current?.turn(degrees) }), [])
 
   useEffect(() => {
@@ -67,7 +73,8 @@ export default function Demo({ cast, ratio = 1, controls = 'simple', margin, ang
     let p: Player
     try { p = new Player(cv) } catch { setFailed(true); return }
     player.current = p
-    if (margin) p.margin = margin
+    if (marginRef.current) p.margin = marginRef.current
+    p.lookAt(closeRef.current ?? null)
     if (safeRef.current) p.setSafeArea(safeRef.current.top, safeRef.current.bottom, true)
     p.onState = setState
     const size = () => p.resize(el.clientWidth, el.clientHeight)
@@ -85,7 +92,9 @@ export default function Demo({ cast, ratio = 1, controls = 'simple', margin, ang
       player.current = null
       p.dispose()
     }
-  }, [margin])
+  }, [])
+  // More or less room round the subject: the camera moves, the stage and whoever is on it stay.
+  useEffect(() => { if (margin && player.current) player.current.margin = margin }, [margin])
 
   // The cast is compared by value: a parent re-rendering with the same settings changes nothing here.
   const loaded = useRef<Player | null>(null)
@@ -100,7 +109,7 @@ export default function Demo({ cast, ratio = 1, controls = 'simple', margin, ang
     } else {
       p.update(specs)
     }
-  }, [key, margin, opening])
+  }, [key, opening])
 
   const drag = useRef<{ x: number; y: number } | null>(null)
   /** Dragging looks round the subject: sideways for an athlete, from above as well in a review. */
@@ -170,7 +179,9 @@ export default function Demo({ cast, ratio = 1, controls = 'simple', margin, ang
       {activate && wearsAura && ready && (
         <span
           data-calling={(calling && !charging) || undefined}
-          className={cx('absolute isolate rounded-full', calling && !charging && 'aura-call', activate === 'large' ? (calling ? 'bottom-5 left-5' : 'bottom-3 left-3') : 'bottom-2 left-1/2 -translate-x-1/2')}
+          className={cx('absolute isolate rounded-full transition-[bottom] duration-300 ease-out', calling && !charging && 'aura-call', activate === 'large' ? (calling ? 'bottom-5 left-5' : 'bottom-3 left-3') : 'bottom-2 left-1/2 -translate-x-1/2')}
+          // With part of a filled stage covered, the button stays in the part that is free, like the one that turns the character.
+          style={fill && safe && activate === 'large' ? { bottom: safe.bottom + 12 } : undefined}
         >
         <button
           onClick={activateNow} aria-label="Activate the Aura" data-activate={charging ? 'charging' : 'ready'}

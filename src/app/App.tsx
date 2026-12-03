@@ -157,6 +157,7 @@ export function App() {
           <Route path="/workout" element={<WorkoutPlayer />} />
           <Route path="/try/:skillId" element={<Suspense fallback={null}><TryOut /></Suspense>} />
           <Route path="/personalize" element={<Suspense fallback={null}><Personalize /></Suspense>} />
+          <Route path="/character" element={<Suspense fallback={null}><CharacterPage /></Suspense>} />
           <Route path="/assess/:sessionId" element={<AssessHub />} />
           <Route path="/assess/:sessionId/station/:station" element={<StationRunner />} />
           <Route path="/assess/:sessionId/reveal" element={<Reveal />} />
@@ -177,7 +178,6 @@ export function App() {
             <Route path="coach" element={<CoachStudio />} />
             <Route path="coach/course/:courseId" element={<CourseEditor />} />
             <Route path="coach/assessment/:sessionId" element={<AssessmentSession />} />
-            <Route path="character" element={<Suspense fallback={null}><CharacterPage /></Suspense>} />
             <Route path="studio" element={<Suspense fallback={null}><Studio /></Suspense>} />
           </Route>
         </Route>
