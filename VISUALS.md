@@ -368,7 +368,7 @@ Three are given from the start, where every other universe gives one: a cold one
 
 **Seen.** Each Aura rendered in four states on the male character (working muscles with the Aura off, Full Aura, and two moments of an activation), and Christmas Spirit on the female character in the Character Studio; an exercise on the winter stage. Found and corrected while looking: the Northern Lights' curtains were too faint (they now have a manner of their own), and the Blizzard's streaks lined up in columns.
 
-**The eight winter places** (stage two, 2026-12-03). Data in `scenes.ts`, painted in `src/visual/winterPlaces.ts` (paintings 13 to 20), on the winter stage only; none is a default, so the stage starts on its plain look, *Clear night*. Half have snow coming down, three are warm rooms.
+**The eight winter places** (stage two, 2026-12-03). Data in `scenes.ts`, painted in `src/visual/winterPlaces.ts` (paintings 13 to 20), on the winter stage only. The stage starts in the **Christmas penthouse** (the owner's choice, 2026-12-03; `DEFAULT_SCENE.winter`); the plain look, *Clear night*, stays first in the list and can be chosen. Half have snow coming down, three are warm rooms.
 
 | Place | Feel | What is in it | What moves |
 | --- | --- | --- | --- |
@@ -407,7 +407,10 @@ How they are made, where that differs from the earlier places:
 - **What hangs, hangs** (`HANG` in `body/skinning.ts`): the tail of a Santa hat and the ends of a scarf are built lying straight and say where they hang from. The shared skinning text bends them the way gravity pulls, as the bone they hang from sees it, so they fall towards the floor in a handstand and hang from the neck in a push-up; told a moment late, so they swing and settle. They lie on the floor instead of passing through it. Because it is in the shared text, the shadow and the Aura's outline follow.
 - **Leg warmers go into boots**: with boots on, what is worn on the leg is not drawn below the boot's fur.
 - **Under an Aura** a thing worn is treated as her top and the shorts are: working muscles show through thick cloth by their middles only, and frost takes it less than skin.
+- **A character starts with a Santa hat on** (the owner's choice, 2026-12-03; `STARTS_WITH` in `wear.ts`). It is worn until something else is chosen for the head, and can be taken off like anything: a slot the character starts with something in is then kept as `BARE`, so the hat does not come back. Only in winter, as everything worn.
 - **Kept with the account** (migration 0018: `form_winter`, `finish_winter`, `wear`). Worn in Winter Wonderland only; another theme keeps the choice and shows nothing. Never in an assessment.
+
+**How it opens** (the owner's wish, 2026-12-03): opening the Character Studio in Winter Wonderland, with a place behind the character, the camera goes once all the way round it by itself, in about six seconds, to show the place from every side, and stops where it began (`AppTheme.opens`, `opens` on `Demo`). A touch on the character or the 360 button stops it; someone who asked their device for less movement does not get it. The theme is fourth in the list of themes, and its picture on the theme card shows what someone gets: the penthouse and the hat.
 
 **Small things** (stage two): the theme has a voice of its own (`winter` in `voice.ts`: the Aura voice with a little of the season; ending a workout asks *Ho ho ho! Do you wish to be put on the naughty list?*, the owner's line); an unlock is celebrated in falling snowflakes; putting on another winter Aura sends frost over the body, which clears to where that Aura has it.
 

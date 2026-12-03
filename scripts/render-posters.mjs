@@ -13,7 +13,7 @@ const POSTERS = [
   { file: 'power', uni: 'power', form: 'ignition', scene: 'ring' },
   { file: 'power-light', uni: 'power', variant: 'light', form: 'ignition', scene: 'ring-ink' },
   { file: 'iron', uni: 'iron', form: 'pressure', scene: 'pit' },
-  { file: 'winter', uni: 'winter', form: 'frostbite' },
+  { file: 'winter', uni: 'winter', form: 'frostbite', scene: 'penthouse', wear: 'head.santa.red' },
 ].filter((p) => !ONLY.length || ONLY.includes(p.file) || ONLY.includes(p.uni))
 
 mkdirSync(OUT, { recursive: true })
@@ -23,6 +23,7 @@ for (const p of POSTERS) for (const who of ['male', 'female']) {
   const q = new URLSearchParams({ uni: p.uni, theme: p.form, who, level: '0.5', margin: '1.02', az: '0', zoom: '0.92', at: '2.5' })
   if (p.scene) q.set('scene', p.scene)
   if (p.variant) q.set('var', p.variant)
+  if (p.wear) q.set('wear', p.wear)
   await page.goto(`${BASE}scripts/stage.html?${q}`)
   await page.waitForFunction(() => window.__ready, null, { timeout: 30000 })
   await page.screenshot({ path: `${OUT}/${p.file}-${who}.jpg`, type: 'jpeg', quality: 86 })

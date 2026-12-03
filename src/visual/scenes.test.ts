@@ -24,11 +24,13 @@ describe('the places a character can stand in', () => {
 
   it('every theme has a stage, every stage a plain look and something to choose', () => {
     for (const id of THEME_IDS) expect([...STAGES, 'winter']).toContain(stageKeyOf(THEMES[id].universe, THEMES[id].variant))
-    // Winter Wonderland has eight places of its own, on its own stage and no other; none is anyone's to start with (no default, no signature).
+    // Winter Wonderland has eight places of its own, on its own stage and no other. None is made for one character (no signature); it starts in the Christmas penthouse (the owner's choice, 2026-12-03).
     const winter = scenesOn('winter')
     expect(winter.map((s) => s.id)).toEqual(['north-pole', 'penthouse', 'alpine', 'kingdom', 'village', 'forest', 'lake', 'loft'])
     for (const s of winter) { expect(Object.keys(s.on), s.id).toEqual(['winter']); expect(s.signature, s.id).toBeUndefined(); expect(s.paint, s.id).toBeGreaterThanOrEqual(13) }
-    expect(DEFAULT_SCENE.winter).toBeUndefined()
+    expect(DEFAULT_SCENE.winter).toBe('penthouse')
+    expect(sceneFor('winter', undefined, {}, false)).toBe('penthouse')
+    expect(sceneFor('winter', PLAIN_CHOICE, {}, false)).toBeUndefined()
     expect(PLAIN.winter.name.length).toBeGreaterThan(2)
     // Half of them have snow coming down; three are warm rooms, with a fire that wavers on whoever stands by it.
     expect(winter.filter((s) => s.fire).map((s) => s.id)).toEqual(['penthouse', 'alpine', 'loft'])
@@ -90,7 +92,7 @@ describe('the places a character can stand in', () => {
   })
 
   it('is the signature place for everyone who has not chosen, until the owner switches that off', () => {
-    expect(DEFAULT_SCENE).toEqual({ aura: 'outside', power: 'ring', 'power-light': 'ring-ink', iron: 'pit' })
+    expect(DEFAULT_SCENE).toEqual({ aura: 'outside', power: 'ring', 'power-light': 'ring-ink', iron: 'pit', winter: 'penthouse' })
     for (const stage of STAGES) expect(sceneById(DEFAULT_SCENE[stage])?.on[stage], stage).toBeDefined()
     expect(sceneFor('aura', undefined, {}, false)).toBe('outside')
     expect(sceneFor('aura', null, {}, true)).toBe('outside')

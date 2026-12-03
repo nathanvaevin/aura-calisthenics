@@ -17,7 +17,7 @@ export interface DemoHandle { /** The Aura let go at once: everyone on stage, or
  *
  * This file brings in the 3D engine: load it lazily.
  */
-export default function Demo({ cast, ratio = 1, controls = 'simple', margin, angle: opening, className, handle, label, fill, safe, activate, calling, onActivate, closeUp }: {
+export default function Demo({ cast, ratio = 1, controls = 'simple', margin, angle: opening, className, handle, label, fill, safe, activate, calling, onActivate, closeUp, opens }: {
   cast: PerformerSpec[]
   /** Width over height of the stage. */
   ratio?: number
@@ -41,6 +41,8 @@ export default function Demo({ cast, ratio = 1, controls = 'simple', margin, ang
   onActivate?: () => void
   /** A part of a standing figure to look at closely; the camera moves in on it, and back out when this is taken away. */
   closeUp?: CloseUp | null
+  /** Once it is first seen, the camera goes all the way round the subject by itself, slowly: to show the place it stands in. */
+  opens?: 'round'
 }) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const box = useRef<HTMLDivElement>(null)
@@ -120,10 +122,10 @@ export default function Demo({ cast, ratio = 1, controls = 'simple', margin, ang
   const [turning, setTurning] = useState(false)
   const spin = useRef(0)
   const stopTurn = () => { cancelAnimationFrame(spin.current); spin.current = 0; setTurning(false) }
-  const turnRound = () => {
+  const turnRound = (ms = 3400) => {
     if (spin.current) return stopTurn()
     const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-    const length = still ? 0 : 3400
+    const length = still ? 0 : ms
     const from = performance.now()
     let done = 0
     setTurning(true)
@@ -138,6 +140,13 @@ export default function Demo({ cast, ratio = 1, controls = 'simple', margin, ang
     spin.current = requestAnimationFrame(step)
   }
   useEffect(() => () => cancelAnimationFrame(spin.current), [])
+  // Shown for the first time, it turns once by itself. A finger on the character, or the button, stops it where it is.
+  const opened = useRef(false)
+  useEffect(() => {
+    if (!ready || opens !== 'round' || opened.current || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
+    const wait = window.setTimeout(() => { opened.current = true; if (!spin.current && !drag.current) turnRound(6200) }, 900)
+    return () => window.clearTimeout(wait)
+  }, [ready, opens]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // Activate: pressed, the button holds while the Aura charges and bursts, then is ready again.
   const [charging, setCharging] = useState(false)
@@ -154,7 +163,7 @@ export default function Demo({ cast, ratio = 1, controls = 'simple', margin, ang
   const spinButton = (look: string) => (
     <button
       aria-label={turning ? 'Stop turning' : 'Turn the character all the way round'} aria-pressed={turning} title="Turn all the way round. You can also drag the character."
-      onClick={turnRound}
+      onClick={() => turnRound()}
       className={cx('pointer-events-auto flex items-center gap-1.5 rounded-full px-3.5 font-mono text-[11px] tracking-[0.06em] backdrop-blur-md transition-colors', turning ? 'bg-white text-black' : cx('text-white', look))}
     >
       <Rotate3d size={17} className={cx(turning && 'animate-spin [animation-duration:3.4s]')} />360°

@@ -17,7 +17,7 @@ import type { BuildId } from '@/visual/body/skeleton'
 
 /** In the order they are offered (the owner's, with the names below, 2026-11-25). The id of a theme never changes: it is what an athlete's choice is stored as. */
 /** `winter` is the seasonal one (Winter Wonderland, 2026-12): added last, and off for athletes until the owner switches it on (`STARTS_OFF`). */
-export const THEME_IDS = ['dark', 'power', 'iron', 'light', 'power-light', 'winter'] as const
+export const THEME_IDS = ['dark', 'power', 'iron', 'winter', 'light', 'power-light'] as const
 export type ThemeId = (typeof THEME_IDS)[number]
 
 export const UNIVERSE_IDS = ['aura', 'power', 'iron', 'winter'] as const
@@ -41,6 +41,11 @@ export interface AppTheme {
   /** What the type and language are like, in a few words. */
   type: string
   tone: string
+  /**
+   * Opening its Character Studio, the camera goes once all the way round the character, to show the place it stands
+   * in from every side (the owner's wish for Winter Wonderland, 2026-12-03). Not for someone who asked for less movement.
+   */
+  opens?: 'round'
 }
 
 export const THEMES: Record<ThemeId, AppTheme> = {
@@ -77,7 +82,7 @@ export const THEMES: Record<ThemeId, AppTheme> = {
   winter: {
     id: 'winter', name: 'Winter Wonderland', line: 'The cold is where it shows.',
     blurb: 'Deep night blue, frost and northern light. Eight winter Auras, and the body turns to ice with them.',
-    scheme: 'dark', universe: 'winter', voice: 'winter', chrome: '#060a14',
+    scheme: 'dark', universe: 'winter', voice: 'winter', chrome: '#060a14', opens: 'round',
     type: 'Instrument Serif', tone: 'Quiet, bright, a little festive',
   },
 }

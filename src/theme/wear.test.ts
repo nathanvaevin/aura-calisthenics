@@ -6,7 +6,8 @@ import { HANG_FRAMES, HANG_SLOT, SOFT_SLOT } from '@/visual/body/skinning'
 import { PATTERNS, sameWear } from '@/visual/wear'
 import { performerOf, standardLook } from './cast'
 import { DEFAULT_PERSONAL, personalOf, wearing } from './personal'
-import { WEAR, WEARS, WEAR_COLOURS, WEAR_SLOTS, cleanWorn, piecesOf, wearById, wearIn } from './wear'
+import { BARE, STARTS_WITH, WEAR, WEARS, WEAR_COLOURS, WEAR_SLOTS, cleanWorn, piecesOf, takenOff, wearById, wearIn, wornOf } from './wear'
+import { THEMES } from './themes'
 
 const none = { aura: 0, skills: 0, verified: 0 }
 
@@ -76,6 +77,31 @@ describe('what there is to wear', () => {
     expect(sameWear(pieces, pieces.slice(1))).toBe(false)
     // What covers the body says so, so the skin under it is left out.
     for (const id of ['sweater', 'knit', 'gloves', 'mittens', 'leg-warmers', 'socks', 'boots', 'shawl']) expect(wearById[id].covers?.length, id).toBeGreaterThan(0)
+  })
+
+  it('starts with a Santa hat, which can be changed or taken off for good', () => {
+    expect(STARTS_WITH).toEqual({ head: { item: 'santa', colour: 'red' } })
+    expect(wearById[STARTS_WITH.head!.item].slot).toBe('head')
+    // Nothing chosen yet: the hat is on.
+    expect(piecesOf(undefined).map((p) => p.file)).toEqual(['santa'])
+    expect(wearing({ ...DEFAULT_PERSONAL, theme: 'winter' }, none, { winter: true }).wear?.map((p) => p.file)).toEqual(['santa'])
+    // Another hat instead; a scarf beside it.
+    expect(piecesOf({ head: { item: 'beanie', colour: 'pine' } }).map((p) => p.file)).toEqual(['beanie'])
+    expect(piecesOf({ neck: { item: 'scarf', colour: 'red' } }).map((p) => p.file)).toEqual(['santa', 'scarf'])
+    // Taken off: the place is kept bare, so it does not come back; and that is kept through cleaning, as it is stored.
+    expect(takenOff('head')).toEqual({ item: BARE, colour: 'red' })
+    expect(takenOff('feet')).toBeUndefined()
+    const bare = cleanWorn({ head: takenOff('head') })
+    expect(bare).toEqual({ head: { item: BARE, colour: 'red' } })
+    expect(wornOf(bare)).toEqual({})
+    expect(piecesOf(bare)).toEqual([])
+    expect(wearing({ ...DEFAULT_PERSONAL, theme: 'winter', wear: bare }, none, { winter: true }).wear).toBeUndefined()
+    // Bare means nothing in a place the character does not start with something in.
+    expect(cleanWorn({ feet: { item: BARE, colour: 'red' } })).toEqual({})
+    // The hat is winter's: nobody has one in another theme, and nobody in an assessment.
+    expect(wearing({ ...DEFAULT_PERSONAL, theme: 'dark' }, none, { winter: true }).wear).toBeUndefined()
+    expect(THEMES.winter.opens).toBe('round')
+    for (const id of ['dark', 'light', 'power', 'power-light', 'iron'] as const) expect(THEMES[id].opens, id).toBeUndefined()
   })
 
   it('is worn in Winter Wonderland only, and never in an assessment', () => {

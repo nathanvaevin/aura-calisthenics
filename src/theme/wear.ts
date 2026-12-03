@@ -67,6 +67,22 @@ export const wearColour = (id: string | undefined) => WEAR_COLOURS.find((c) => c
 /** What someone has chosen to wear: one thing for a slot, in a colourway. */
 export type Worn = Partial<Record<WearSlot, { item: string; colour: string }>>
 
+/**
+ * What a character has on before anything was chosen (the owner's choice, 2026-12-03): a Santa hat. It can be changed
+ * for something else or taken off like anything worn; taken off, the slot is kept as `BARE`, so the hat does not come back.
+ */
+export const STARTS_WITH: Worn = { head: { item: 'santa', colour: 'red' } }
+export const BARE = 'nothing'
+
+/** What is on, all told: what was chosen, over what a character starts with; a slot left bare on purpose has nothing. */
+export function wornOf(chosen: Worn | undefined): Worn {
+  const out: Worn = { ...STARTS_WITH, ...chosen }
+  for (const slot of WEAR_SLOTS) if (out[slot]?.item === BARE) delete out[slot]
+  return out
+}
+/** What to keep for a slot from which a thing is taken off: nothing at all, or `BARE` where the character starts with something there. */
+export const takenOff = (slot: WearSlot): Worn[WearSlot] => (STARTS_WITH[slot] ? { item: BARE, colour: STARTS_WITH[slot]!.colour } : undefined)
+
 /** The universes whose character can wear these. */
 export const WEARS: UniverseId[] = ['winter']
 
@@ -77,16 +93,17 @@ export function cleanWorn(worn: unknown): Worn {
   for (const slot of WEAR_SLOTS) {
     const c = (worn as Record<string, { item?: unknown; colour?: unknown } | undefined>)[slot]
     const item = typeof c?.item === 'string' ? wearById[c.item] : undefined
-    if (item?.slot === slot) out[slot] = { item: item.id, colour: wearColour(typeof c?.colour === 'string' ? c.colour : undefined).id }
+    if (c?.item === BARE && STARTS_WITH[slot]) out[slot] = { item: BARE, colour: STARTS_WITH[slot]!.colour }
+    else if (item?.slot === slot) out[slot] = { item: item.id, colour: wearColour(typeof c?.colour === 'string' ? c.colour : undefined).id }
   }
   return out
 }
 
-/** What the stage is given: each thing as a file, its colours and what it covers. In the order of the slots. */
-export function piecesOf(worn: Worn | undefined): WornPiece[] {
-  const out: WornPiece[] = []
+/** What the stage is given: each thing as a file, its colours and what it covers. In the order of the slots. `chosen` is what was chosen; what a character starts with is added. */
+export function piecesOf(chosen: Worn | undefined): WornPiece[] {
+  const out: WornPiece[] = [], worn = wornOf(chosen)
   for (const slot of WEAR_SLOTS) {
-    const c = worn?.[slot], item = c && wearById[c.item]
+    const c = worn[slot], item = c && wearById[c.item]
     if (!item || item.slot !== slot) continue
     const colour = wearColour(c.colour)
     out.push({ file: item.file, main: colour.main, trim: colour.trim, pattern: item.pattern, covers: item.covers })

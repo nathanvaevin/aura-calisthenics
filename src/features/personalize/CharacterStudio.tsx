@@ -8,7 +8,7 @@ import { MUSCLE_GLOW, performerOf, stageTheme, type Look } from '@/theme/cast'
 import { MIN_INTENSITY, formsFor, personalOf, type CharacterId } from '@/theme/personal'
 import { THEMES, UNIVERSES, finishOf, formOf, posterOf, type ThemeId } from '@/theme/themes'
 import { useStanding, useThemeId, useWearing } from '@/theme/useTheme'
-import { SLOT_NAMES, WEARS, WEAR_COLOURS, WEAR_SLOTS, piecesOf, wearById, wearColour, wearIn, type WearSlot } from '@/theme/wear'
+import { SLOT_NAMES, WEARS, WEAR_COLOURS, WEAR_SLOTS, piecesOf, takenOff, wearById, wearColour, wearIn, wornOf, type WearSlot } from '@/theme/wear'
 import { Toggle, useWide } from '@/ui/primitives'
 import { Stage3D } from '@/ui/Stage3D'
 import { notch } from '@/lib/sound'
@@ -94,7 +94,9 @@ export function CharacterStudio({ theme, onBack, onTheme }: { theme?: ThemeId; o
   /** Which part of the body is being dressed. */
   const [slot, setSlot] = useState<WearSlot>('head')
   const shown = forms.find((f) => f.form.id === trying) ?? saved
-  const on = personal.wear?.[slot]
+  /** What is on: what was chosen, over what a character starts with. */
+  const dressed = wornOf(personal.wear)
+  const on = dressed[slot]
   const at = tabs.some((t) => t.id === tab) ? tab : 'aura'
 
   const look: Look = { theme: shownTheme, universe, character, form: formOf(universe, shown.form.id), finish: finishOf(universe, personal.finishes[universe]), intensity: personal.intensity / 100, scene: place, wear: wears ? piecesOf(personal.wear) : undefined }
@@ -188,7 +190,7 @@ export function CharacterStudio({ theme, onBack, onTheme }: { theme?: ThemeId; o
     }),
     wear: [
       <button
-        key="none" aria-pressed={!on} data-wear-item="none" onClick={() => pick(() => setStyle({ wear: { [slot]: undefined } }, 'character'))}
+        key="none" aria-pressed={!on} data-wear-item="none" onClick={() => pick(() => setStyle({ wear: { [slot]: takenOff(slot) } }, 'character'))}
         className={cx(card, 'flex h-[76px] w-[92px] items-end p-3 lg:w-auto', !on ? 'border-transparent bg-surface-2' : 'border-line bg-surface/70 hover:border-line-strong')}
       >
         <span className="text-[13px] font-medium text-ink-2">Nothing</span>
@@ -294,7 +296,7 @@ export function CharacterStudio({ theme, onBack, onTheme }: { theme?: ThemeId; o
         {WEAR_SLOTS.map((sl) => (
           <button key={sl} role="tab" aria-selected={slot === sl} data-wear-slot={sl} onClick={() => pick(() => setSlot(sl))} className={chip(slot === sl)}>
             {SLOT_NAMES[sl]}
-            {personal.wear?.[sl] && <span className="absolute -top-0.5 -right-0.5 h-2 w-2 rounded-full bg-(--accent) ring-2 ring-(--bg)" />}
+            {dressed[sl] && <span className="absolute -top-0.5 -right-0.5 h-2 w-2 rounded-full bg-(--accent) ring-2 ring-(--bg)" />}
           </button>
         ))}
       </div>
@@ -335,7 +337,7 @@ export function CharacterStudio({ theme, onBack, onTheme }: { theme?: ThemeId; o
       <div className="absolute inset-0 lg:relative lg:inset-auto" data-studio-frame>
         <Stage3D
           cast={cast} fill safe={{ top: cover.top, bottom: wide ? 0 : cover.bottom }} controls="spin" activate="large" margin={preview === 'aura' ? 1.2 : 1.06}
-          closeUp={closeUp} label={`Your character, ${shown.form.name}`}
+          closeUp={closeUp} opens={place ? THEMES[shownTheme].opens : undefined} label={`Your character, ${shown.form.name}`}
         />
         <div className="pointer-events-none absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-black/55 to-transparent" />
         <div ref={top} className="safe-top pointer-events-none absolute inset-x-0 top-0">

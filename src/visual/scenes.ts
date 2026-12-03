@@ -281,9 +281,10 @@ export const PLAIN_CHOICE = 'plain'
 
 /**
  * What a stage shows until someone chooses otherwise (the owner's choice, 2026-11-25): the signature place of its
- * character. An assessment is always shown in the Aura stage's. A stage without one would show its plain look.
+ * character; for Winter Wonderland, which has no place made for one character, the Christmas penthouse (his choice,
+ * 2026-12-03). An assessment is always shown in the Aura stage's. A stage without one would show its plain look.
  */
-export const DEFAULT_SCENE: Partial<Record<StageKey, string>> = { aura: 'outside', power: 'ring', 'power-light': 'ring-ink', iron: 'pit' }
+export const DEFAULT_SCENE: Partial<Record<StageKey, string>> = { aura: 'outside', power: 'ring', 'power-light': 'ring-ink', iron: 'pit', winter: 'penthouse' }
 
 export const isDefaultScene = (id: string) => Object.values(DEFAULT_SCENE).includes(id)
 /** Every place is with athletes unless the owner switches it off (his choice, 2026-11-25). */

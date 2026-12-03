@@ -62,9 +62,9 @@ describe('the colour of a theme', () => {
 
 describe('the five themes', () => {
   it('are five and a seasonal one, on four universes, and the original is the standard for assessments', () => {
-    // The owner's five, in his order; Winter Wonderland comes after them and starts switched off.
-    expect(THEME_IDS).toEqual(['dark', 'power', 'iron', 'light', 'power-light', 'winter'])
-    expect(THEME_IDS.map((id) => THEMES[id].name)).toEqual(['Aura Dark Mode', 'Goku Dark Mode', 'Baki Mode', 'Aura Light Mode', 'Goku Light Mode', 'Winter Wonderland'])
+    // The owner's five, in his order, and Winter Wonderland fourth among them (his word, 2026-12-03); it starts switched off.
+    expect(THEME_IDS).toEqual(['dark', 'power', 'iron', 'winter', 'light', 'power-light'])
+    expect(THEME_IDS.map((id) => THEMES[id].name)).toEqual(['Aura Dark Mode', 'Goku Dark Mode', 'Baki Mode', 'Winter Wonderland', 'Aura Light Mode', 'Goku Light Mode'])
     expect(THEMES.winter.universe).toBe('winter')
     expect(UNIVERSE_IDS).toEqual(['aura', 'power', 'iron', 'winter'])
     // Winter is the Aura master character again: the same files, another light.
