@@ -259,7 +259,26 @@ export const SCENES: SceneDef[] = [
   },
 ]
 
-export const sceneById = (id: string | null | undefined) => (id ? SCENES.find((s) => s.id === id) : undefined)
+/**
+ * Where an athlete arrives from the skill tree's world (VISUALS.md §16): places that are never chosen and stand in no
+ * list. They belong to no stage (`on` is empty), so `sceneFor` never gives one to anyone; only the world's own way
+ * into an exercise names one.
+ */
+export const ARRIVALS: SceneDef[] = [
+  {
+    id: 'sky-terrace', name: 'Sky terrace', line: 'A terrace on the mountain of your world, a gate behind it and the peak above.',
+    paint: 21, on: {}, swatch: ['#f2a36b', '#2a1f5c'],
+    look: {
+      backdrop: '#1a1230',
+      key: { colour: '#ffe6d2', power: 1.9, from: [1.8, 4.0, 3.0] },
+      rims: [{ colour: '#ff9a56', power: 2.5 }, { colour: '#c9a6ff', power: 1.7 }],
+      fill: { sky: '#d9b8e8', ground: '#4a3040', power: 0.44 },
+      floor: { colour: '#ffb07a', shadow: 0.46, wash: 0.6 },
+    },
+  },
+]
+
+export const sceneById = (id: string | null | undefined) => (id ? SCENES.find((s) => s.id === id) ?? ARRIVALS.find((s) => s.id === id) : undefined)
 
 /** The scenes a stage can be given, in the order they are offered. */
 export const scenesOn = (stage: StageKey) => SCENES.filter((s) => s.on[stage] !== undefined)

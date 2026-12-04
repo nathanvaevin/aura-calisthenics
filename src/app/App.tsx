@@ -41,6 +41,9 @@ const Personalize = lazy(() => import('@/features/personalize/Personalize'))
 const CharacterPage = lazy(() => import('@/features/personalize/CharacterPage'))
 // The skill tree as a world: a prototype for the owner; it brings the 3D engine, so it loads when opened.
 const WorldPage = lazy(() => import('@/features/world/WorldPage'))
+// A design exploration of the world, for the owner alone (VISUALS.md §16): nothing an athlete has goes through these.
+const LabWorld = lazy(() => import('@/features/world/LabWorld'))
+const LabTry = lazy(() => import('@/features/world/LabWorld').then((m) => ({ default: m.LabTry })))
 
 function ScrollReset() {
   const { pathname } = useLocation()
@@ -161,6 +164,8 @@ export function App() {
           <Route path="/personalize" element={<Suspense fallback={null}><Personalize /></Suspense>} />
           <Route path="/character" element={<Suspense fallback={null}><CharacterPage /></Suspense>} />
           <Route path="/world" element={<Suspense fallback={null}><WorldPage /></Suspense>} />
+          <Route path="/lab/world" element={<Suspense fallback={null}><LabWorld /></Suspense>} />
+          <Route path="/lab/try/:skillId" element={<Suspense fallback={null}><LabTry /></Suspense>} />
           <Route path="/assess/:sessionId" element={<AssessHub />} />
           <Route path="/assess/:sessionId/station/:station" element={<StationRunner />} />
           <Route path="/assess/:sessionId/reveal" element={<Reveal />} />

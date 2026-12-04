@@ -11,6 +11,12 @@ import { say, type VoiceKey } from './voice'
 /** The theme a part of the app is shown in, where that is not the athlete's own (an official assessment). */
 export const ThemeContext = createContext<ThemeId | null>(null)
 
+/**
+ * The place an exercise is shown in, where that is not the athlete's own choice: arriving from the skill tree's world,
+ * the exercise begins on a terrace of that world (`ARRIVALS` in `visual/scenes.ts`). Unset everywhere else.
+ */
+export const PlaceContext = createContext<string | null>(null)
+
 /** The theme on screen. */
 export function useThemeId(): ThemeId {
   const set = useContext(ThemeContext)

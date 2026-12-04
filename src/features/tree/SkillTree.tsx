@@ -343,6 +343,13 @@ export function SkillTree() {
           <span className="btn btn-primary btn-sm shrink-0">Enter</span>
         </button>
       )}
+      {/* The second direction being explored, for the Handstand world: also only the owner's. */}
+      {admin && (
+        <button onClick={() => navigate('/lab/world')} data-open-lab className="card pressable mb-3 flex w-full items-center justify-between gap-3 p-4 text-left">
+          <span><Eyebrow>Design exploration · only you see this</Eyebrow><span className="mt-1 block text-[14px]">Handstand World 2.0: the mountain</span></span>
+          <span className="btn btn-outline btn-sm shrink-0">Look</span>
+        </button>
+      )}
 
       <div className="glass sticky top-0 z-20 -mx-5 border-b border-line px-5 py-3 lg:-mx-12 lg:px-12">
         <div className="no-scrollbar -mx-5 flex gap-2 overflow-x-auto px-5 lg:mx-0 lg:px-0">

@@ -441,3 +441,21 @@ Started 2026-12-04, from the owner's brief: the tree remade as a place an athlet
 **Not built yet**: the universe overview; choosing a destination from the world itself (it is chosen on the sheet, as before); flying into a stone to its exercise, and a place for each chain; the celebrations in the world (the level-up beam still plays on the tree); the assessment as charting the map; planets, training grounds and paper for the other themes.
 
 **Honest limits.** Never run on a phone: that is what this prototype is for. Stylised by rule: a stone is a rock, not a modelled island with things on it. What is written under stones can overlap where two stand close. The character is small at this scale. In a light theme the world is still a night sky.
+
+### World 2.0: a second direction, explored for the Handstand world (2026-12-04)
+
+The owner's second brief: the floating stones are a start, not the benchmark; show what a richer world could be, as a proposal with a working example, without touching the first world or anything an athlete has. It is at `/lab/world`, the owner's alone, in files of its own (`src/visual/world2/`, `src/features/world/LabWorld.tsx`).
+
+**One mountain instead of stones in a sky.** The same world data (`worldOf`, `worldState`): nothing about a skill's place is chosen. A skill's terrace stands as far round the mountain as its chain lies across the world, as high as its rating, and as far out as the mountain's own shape is there. Each chain is a district with a look of its own (`DISTRICTS`, taken in turn): a garden with a stone lantern, a wall to train against, gates on the way up, a pavilion, a spire. Prerequisites are paths of stepping stones over the rock: bare, with light walking up them towards what is open, alight where both ends are reached. Meadow and woods low down, bare rock, snow at the summit; water falling from it into a sea of cloud that goes past underneath; cloud going round it; birds. What is not yet in reach lies under cloud, which lifts when it comes into reach. The sky is the first world's, with the sun down in one direction so that turning the mountain turns towards it and away.
+
+**Travelling.** One finger goes all the way round the mountain and up and down it. Two fingers, or a double touch, come nearer and stand back; the button at the top stands back to the whole mountain. It opens on the whole mountain and comes in to where the athlete stands.
+
+**Choosing in the world.** A touch on a terrace brings the camera to it and puts what it is on a card at the foot of the screen, over the world: its chain and band, how far along the athlete is or what opens the way there, *Go there*, *Make it my destination*, and *Details* (the sheet the tree has, with everything on it). No sheet covers the world unless it is asked for.
+
+**Into the exercise without leaving.** *Go there*: the character goes ahead to the terrace, the camera goes right in to it, light opens from the terrace and takes the screen, and the exercise begins behind the light: the same *Try it now* screen, shown on a terrace of the world (the place *Sky terrace*, painting 21 in `worldPlaces.ts`: stone in rings, a gate at its back, two fires, the peak behind, the sea of cloud below). That place is not in the list of places and belongs to no stage (`ARRIVALS`); it is named only by the way in (`PlaceContext`).
+
+**Seen.** At phone size from the whole mountain to the exercise, moment by moment, and wide; 60 frames a second, 52 draws and 93,000 triangles on this computer; 10 checks (an athlete cannot open it; opening, turning, choosing, a destination, details, going in, the exercise on the terrace).
+
+**What it does not do yet.** After an attempt the exercise goes back to the tree, as *Try it now* does. Only Handstand; only the Aura's look. No celebration in the world. The character does not walk: it is on one terrace, then on another. The peak behind the terrace is a plain shape.
+
+**Honest limits.** Not run on a phone. Everything is made by rule from simple shapes: a gate is three beams, a tree two cones. That is the price of a world that makes itself from the skill data and weighs nothing to download; modelled or painted pieces would look richer and would have to be made by hand or bought, one by one.

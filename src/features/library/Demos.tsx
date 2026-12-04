@@ -1,9 +1,9 @@
-import { useState, type Ref } from 'react'
+import { useContext, useState, type Ref } from 'react'
 import type { CharacterId, DemoAsset } from '@/domain/media'
 import { useStore } from '@/data/store'
 import { performerOf, standardLook } from '@/theme/cast'
 import { personalOf } from '@/theme/personal'
-import { useOfficialScene, useWearing } from '@/theme/useTheme'
+import { PlaceContext, useOfficialScene, useWearing } from '@/theme/useTheme'
 import { Toggle } from '@/ui/primitives'
 import Demo, { type DemoHandle } from '@/visual/Demo'
 import { MOTIONS } from '@/visual/motions'
@@ -33,6 +33,8 @@ export default function ExerciseDemos({ animations, official, stage, handle, pre
 }) {
   const worn = useWearing()
   const officialPlace = useOfficialScene()
+  // Arriving from the world, the exercise is shown where it was arrived at; anywhere else, in the athlete's own place.
+  const arrived = useContext(PlaceContext)
   const prefersMuscles = useStore((s) => personalOf(s.meId ? s.athletes[s.meId] : null).muscles)
   const current = (['male', 'female'] as const).filter((c) => {
     const a = animations[c]?.animation
@@ -47,7 +49,7 @@ export default function ExerciseDemos({ animations, official, stage, handle, pre
   if (!asset?.animation) return null
   const recipe = asset.animation
   const motion = MOTIONS[recipe.motion]
-  const look = official ? standardLook(recipe.character, officialPlace) : { ...worn, character: recipe.character }
+  const look = official ? standardLook(recipe.character, officialPlace) : { ...worn, character: recipe.character, scene: arrived ?? worn.scene }
 
   if (stage) {
     return (

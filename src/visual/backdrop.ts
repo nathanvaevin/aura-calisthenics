@@ -15,6 +15,7 @@
 import { logoTexture } from './logo'
 import { SIGNATURE, SIGNATURE_MAIN } from './signature'
 import { WINTER, WINTER_MAIN } from './winterPlaces'
+import { WORLD_PLACES, WORLD_PLACES_MAIN } from './worldPlaces'
 import { Camera, LinearFilter, Matrix4, Mesh, PlaneGeometry, Scene, ShaderMaterial, Vector2, Vector3, WebGLRenderTarget, type PerspectiveCamera, type WebGLRenderer } from 'three'
 
 const VERT = /* glsl */ `
@@ -148,6 +149,7 @@ const FRAG = /* glsl */ `
 #endif
 ${SIGNATURE}
 ${WINTER}
+${WORLD_PLACES}
   void main() {
     vec4 far = uInvProj * vec4(vNdc, 1.0, 1.0);
     vec3 d = normalize((uCamWorld * vec4(normalize(far.xyz / far.w), 0.0)).xyz);
@@ -310,7 +312,7 @@ ${WINTER}
       if (down) col = mix(paper * (0.95 + 0.05 * noise(g.xz * 1.3)), paper, smoothstep(2.0, 14.0, away));
       float petals = specks(uv, 4.0, vec2(uTime * 0.02, uTime * 0.07), 0.035, 6.0);
       col = mix(col, vec3(0.89, 0.31, 0.18), petals * 0.85);
-${SIGNATURE_MAIN}${WINTER_MAIN}#endif
+${SIGNATURE_MAIN}${WINTER_MAIN}${WORLD_PLACES_MAIN}#endif
 #if SCENE >= 13
     // Changing from one winter place to another: a gust of snow goes across, and the new place is what it leaves behind.
     if (uGust < 1.6) {
@@ -332,6 +334,7 @@ ${SIGNATURE_MAIN}${WINTER_MAIN}#endif
 const FINE = 1.25
 /** The winter places are painted from this number on (`winterPlaces.ts`). */
 const WINTER_FROM = 13
+const WINTER_TO = 20
 const NO_GUST = 99
 /** Seconds for snow to settle over what was bare (a path, the stones of a square). */
 const SETTLES_IN = 150
@@ -379,7 +382,7 @@ export class Backdrop {
     const m = this.paint.material
     if (paint > 0 && m.defines.SCENE !== paint) {
       // From one winter place to another, a gust of snow crosses the picture; snow starts settling afresh.
-      this.gust = paint >= WINTER_FROM && m.defines.SCENE >= WINTER_FROM ? 0 : NO_GUST
+      this.gust = paint >= WINTER_FROM && paint <= WINTER_TO && m.defines.SCENE >= WINTER_FROM && m.defines.SCENE <= WINTER_TO ? 0 : NO_GUST
       this.since = 0
       m.defines.SCENE = paint; m.needsUpdate = true
     }
