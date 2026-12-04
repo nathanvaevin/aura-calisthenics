@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { useSearchParams } from 'react-router'
+import { useNavigate, useSearchParams } from 'react-router'
 import type { DisciplineId, Skill } from '@/domain/types'
 import { DISCIPLINES, SKILLS, disciplineById, skillById, skillsOf } from '@/domain/catalog'
 import { BANDS, isVerified } from '@/domain/scoring/config'
 import { pathTo, type SkillStatuses } from '@/domain/scoring/skills'
-import { useMe } from '@/data/hooks'
+import { useIsAdmin, useMe } from '@/data/hooks'
 import { useStore } from '@/data/store'
 import { AscentLayer, type AscentPlan } from './Ascent'
 import { DisciplineDot, Eyebrow, PageHeader, StatusTag } from '@/ui/primitives'
@@ -295,6 +295,8 @@ export function SkillTree() {
   const [discipline, setDiscipline] = useState<DisciplineId>(DISCIPLINES.some((d) => d.id === initial) ? initial : 'handstand')
   const [open, setOpen] = useState<string | null>(params.get('s'))
   const [ratingOpen, setRatingOpen] = useState(false)
+  const admin = useIsAdmin()
+  const navigate = useNavigate()
 
   // A skill mastered since the tree was last open plays its level-up here, once.
   const waiting = useStore((s) => (s.ascents ?? []).find((id) => skillById[id]))
@@ -334,6 +336,13 @@ export function SkillTree() {
   return (
     <div>
       <PageHeader eyebrow={`${total} of ${SKILLS.length} skills mastered`} title="Skill Tree" />
+      {/* The tree as a world: a prototype only the owner is shown, until he has judged it. */}
+      {admin && (
+        <button onClick={() => navigate(`/world?d=${discipline}`)} data-open-world className="card pressable mb-3 flex w-full items-center justify-between gap-3 p-4 text-left">
+          <span><Eyebrow>Prototype · only you see this</Eyebrow><span className="mt-1 block text-[14px]">Open {disciplineById[discipline].name} as a world</span></span>
+          <span className="btn btn-primary btn-sm shrink-0">Enter</span>
+        </button>
+      )}
 
       <div className="glass sticky top-0 z-20 -mx-5 border-b border-line px-5 py-3 lg:-mx-12 lg:px-12">
         <div className="no-scrollbar -mx-5 flex gap-2 overflow-x-auto px-5 lg:mx-0 lg:px-0">

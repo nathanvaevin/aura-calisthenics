@@ -39,6 +39,8 @@ const Studio = lazy(() => import('@/features/studio/Studio'))
 // Personalization previews the character: it comes with the movements, so it loads when opened.
 const Personalize = lazy(() => import('@/features/personalize/Personalize'))
 const CharacterPage = lazy(() => import('@/features/personalize/CharacterPage'))
+// The skill tree as a world: a prototype for the owner; it brings the 3D engine, so it loads when opened.
+const WorldPage = lazy(() => import('@/features/world/WorldPage'))
 
 function ScrollReset() {
   const { pathname } = useLocation()
@@ -158,6 +160,7 @@ export function App() {
           <Route path="/try/:skillId" element={<Suspense fallback={null}><TryOut /></Suspense>} />
           <Route path="/personalize" element={<Suspense fallback={null}><Personalize /></Suspense>} />
           <Route path="/character" element={<Suspense fallback={null}><CharacterPage /></Suspense>} />
+          <Route path="/world" element={<Suspense fallback={null}><WorldPage /></Suspense>} />
           <Route path="/assess/:sessionId" element={<AssessHub />} />
           <Route path="/assess/:sessionId/station/:station" element={<StationRunner />} />
           <Route path="/assess/:sessionId/reveal" element={<Reveal />} />
