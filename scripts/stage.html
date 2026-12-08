@@ -8,7 +8,7 @@ import { UNIVERSES } from '/src/theme/themes.ts'
 import { piecesOf } from '/src/theme/wear.ts'
 const q = new URLSearchParams(location.search)
 const u = UNIVERSES[q.get('uni') ?? 'aura']
-const f = u.finishes[Number(q.get('fin') ?? 0)]
+const f = q.has('skin') ? { skin: '#' + q.get('skin'), hair: '#' + (q.get('hair') ?? '222222'), accent: '#' + (q.get('accent') ?? 'ffffff') } : u.finishes[Number(q.get('fin') ?? 0)]
 const player = new Player(document.getElementById('c'))
 player.margin = Number(q.get('margin') ?? 1.2)
 player.resize(innerWidth, innerHeight)
@@ -18,8 +18,9 @@ await player.setCast([{
   glow: q.get('glow') ?? undefined,
   aura: { theme: q.get('theme') ?? 'cosmic', mode: q.get('mode') ?? 'full', level: q.get('mode') === 'off' ? undefined : Number(q.get('level') ?? 0.7) },
   // `wear`: what it has on, as slot.item.colour joined by commas (head.santa.red,neck.scarf-long.pine).
-  style: { universe: u.id, variant: q.get('var') ?? undefined, scene: q.get('scene') ?? undefined, skin: f.skin, hair: f.hair, accent: f.accent, wear: piecesOf(Object.fromEntries((q.get('wear') ?? '').split(',').filter(Boolean).map((w) => { const [slot, item, colour] = w.split('.'); return [slot, { item, colour: colour ?? 'red' }] }))) },
+  style: { universe: u.id, variant: q.get('var') ?? undefined, scene: q.get('scene') ?? undefined, skin: f.skin, hair: f.hair, accent: f.accent, wear: !q.get('wear') ? undefined : piecesOf(Object.fromEntries((q.get('wear') ?? '').split(',').filter(Boolean).map((w) => { const [slot, item, colour] = w.split('.'); return [slot, { item, colour: colour ?? 'red' }] }))) },
 }])
+if (q.has('stage')) player.progress = Number(q.get('stage'))
 if (q.has('az')) player.reframe(Number(q.get('az')))
 if (q.has('zoom')) player.zoom(Number(q.get('zoom')))
 window.__player = player

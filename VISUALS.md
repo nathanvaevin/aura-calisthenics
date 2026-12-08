@@ -343,7 +343,7 @@ Added 2026-12-02, from the owner's brief, in two stages (the theme and its Auras
 
 **What it is.** A fourth universe, `winter`, and a sixth theme on it (*Winter Wonderland*), added the way the others were: an entry in `src/theme/themes.ts`, a block of tokens and three tone blocks in `index.css`, a style and a stage in `src/visual/styles.ts`, Aura themes in `aura/themes.ts`. Nothing existing was changed to make room for it. Its character is the **Aura master character** (`build: 'aura'`, the same two files) in a colder light, with three finishes of its own (Glacier, Snow, Midnight). It shares the original theme's type, and speaks in a voice of its own (below).
 
-**Who has it.** Nobody but the owner. A universe added after 2026-11-25 starts switched off (`STARTS_OFF` in `src/theme/personal.ts`): athletes are not offered the theme, it is not listed, and a stored choice of it shows the original theme. Studio → Characters → Winter has the switch. Official assessments are untouched by it.
+**Who has it.** Athletes, on the owner's word (2026-12-08: it is complete and to be enabled). It was held back while it was made: a universe added after 2026-11-25 starts switched off by being named in `STARTS_OFF` (`src/theme/personal.ts`), and that list is empty now. In code it is on from the next publish; Studio → Characters → Winter switches it on at once, and off again whenever he wants, as for any universe. Switched off, the theme is listed as in preparation and a stored choice of it shows the original theme. Official assessments are untouched by it.
 
 **The eight winter Auras** (stage one, built). Each is data in `aura/themes.ts`, with a sign for its activation and its own way of turning the body:
 
@@ -459,3 +459,30 @@ The owner's second brief: the floating stones are a start, not the benchmark; sh
 **What it does not do yet.** After an attempt the exercise goes back to the tree, as *Try it now* does. Only Handstand; only the Aura's look. No celebration in the world. The character does not walk: it is on one terrace, then on another. The peak behind the terrace is a plain shape.
 
 **Honest limits.** Not run on a phone. Everything is made by rule from simple shapes: a gate is three beams, a tree two cones. That is the price of a world that makes itself from the skill data and weighs nothing to download; modelled or painted pieces would look richer and would have to be made by hand or bought, one by one.
+
+## 17 · Universes being sketched: the universe lab
+
+The owner's third brief of the Master Pack (2026-12-08): four directions for a universe, made far enough to be looked at, walked through and compared, and no further. **Only the owner is shown any of it** (`/lab/universes`, `src/features/lab/`; the card under the themes in Personalize). Nothing in it is offered to an athlete, saved, or read by scoring.
+
+**The four.** The Ascension (a mountain climbed into the light), The Grounded (a grove that grows as you do), The Frontier (an outpost at the edge of the map), The Phoenix (burnt ground that comes back to life). Each is described by three qualities (Height, Clarity, Ceremony…), never by a kind of athlete. They are starting points to be judged, not decisions.
+
+**What each is made of**, all of it data beside what exists:
+
+| Part | Where | What it is |
+| --- | --- | --- |
+| The body | `STYLES.aura.variants` (`styles.ts`) | A treatment of the Aura build, as Winter is: cloth, gloss, rim light. No new character file, the same skeleton |
+| Four Auras | `SKETCH_AURAS` (`aura/themes.ts`) | A ladder from quiet to full, built from the signs and components that exist. Found by `themeById`, in no athlete's list |
+| A place that changes | `sketchPlaces.ts` (paintings 22 to 25), `SKETCH_PLACES` (`scenes.ts`) | The high terrace, The grove, The outpost, The ashfield. On no stage (`on: {}`) |
+| The skill world | `SKETCH_SKINS` (`world/skins.ts`) | The first world (§16) in that universe's sky and stone, given to `World3D` as `skin` |
+| Kit | `universes.ts` | Three pieces, earned a stage at a time: **Winter's garment shapes in new colours, as stand-ins** for kit a universe would have drawn for it |
+| Words, type, accent | `universes.ts` | Three lines in its voice (morning, session done, stopping early), its display type and accent as tokens laid over the page |
+
+**A place that changes with the athlete** is the one new mechanism. A painting reads `uStage`, 0 to 3; `Backdrop.progress` eases towards what it is given (`Stage.progress`, `Player.progress`, the `progress` of `Demo`), so reaching a stage is seen to happen: the summit sinks and columns rise, moss and lanterns come, beacons light on the horizon, ash turns to meadow. A place's light is worked out between its first and last (`lightBetween`); `terrace@2` is the terrace at its third stage. Every place there was before ignores it.
+
+**The journey.** Four stages, each with a name, what is seen on arriving, and what it took. What it takes is **one rule for all four** (`STAGE_RULES`: from the start, three skills mastered, Kindled, Luminous), the kind of rule that already unlocks an Aura (`Unlock`, `isUnlocked`); a universe says it in its own words and cannot change it. The lab marks the stage the owner's own results have reached.
+
+**The lab** is made the way the Character Studio is: the character has the screen, one dock lies over it. Journey (the stages, and *Reach stage n*: the place changes, the new Aura bursts, a strip says what came), Aura, Place, Wear (with the Aura put down so cloth can be seen), Skills (the tree as that universe's world; a stone opens the usual sheet), Voice. *Train* shows an approved movement in the place. In Aura, Place and Wear a part can be **taken from another of the four**: that is how combining is tried. The four universes that exist stand in the same row, described the same way from their own data, with their real unlocks; their places do not change.
+
+**Seen.** Each place at its four stages at phone size; the lab walked through at phone size and wide, 13 checks (an athlete cannot open it; the journey; changing universe; an Aura and a place taken from another; kit; training; the skill world; voice; today's four; nothing saved).
+
+**Honest limits.** Not run on a phone. Sketches: shapes by rule, as everywhere, and coarser than Winter's places. The kit is borrowed shapes. The skill world is the first world recoloured, not a world designed for the universe. No universe has its own theme tokens beyond type and accent, no poster, no tones, and its voice is three lines. None can be chosen by an athlete, and making one real is the work Winter was: its own garments, its full voice, a place or several, and the owner's look at each.

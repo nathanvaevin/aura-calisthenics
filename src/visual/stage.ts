@@ -153,6 +153,8 @@ export class Stage {
 
   /** Paints the place more coarsely (a device that was not keeping up). */
   set coarse(on: boolean) { this.place.coarse = on }
+  /** How far along its athlete the place is, 0 to 3 (a place that changes with progress). */
+  set progress(v: number) { this.place.progress = v }
   /** Two or more performers stand side by side. */
   set pair(on: boolean) { this.place.pair = on }
   private facing = 0

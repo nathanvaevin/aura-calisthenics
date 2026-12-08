@@ -413,7 +413,151 @@ export const THEMES: AuraTheme[] = [
   }), universe: 'winter', frost: { kind: 'aurora', level: 0.6 } },
 ]
 
-export const themeById = Object.fromEntries(THEMES.map((t) => [t.id, t])) as Record<string, AuraTheme>
+/**
+ * The Auras of four universes being sketched (VISUALS.md §17): four each, one for each stage of an athlete's way
+ * through it, so the Aura grows as the place does. For the owner to judge. They are not in `THEMES`, so no form names
+ * one, the Studio does not list them and no athlete can wear one; a stage shows one only when it is asked for by id.
+ * Each uses a sign that exists: a universe that is built in full would get signs of its own.
+ */
+export const SKETCH_AURAS: AuraTheme[] = [
+  // ── The Ascension: light that gets higher and cleaner. Gold, white, and the blue of thin air. ──
+  theme('asc-0', 'First Light', 'A thin gold line before the sun is up.', ['#ffe9c2', '#ffd08a', '#ffffff', '#9fc2ff'], {
+    act: { sign: 'nimbus', manner: 0, with: ['motes'] },
+    breath: 0.14, flow: 0.6, body: 0.45,
+    shell: { level: 0.8, reach: 0.6, flame: 0 }, halo: { level: 0.6, size: 0.85 },
+    rays: { level: 0.25, from: 0.6, count: 8, sharp: 7 }, ribbons: { level: 0, from: 1 },
+    motes: { level: 0.7, count: 110, rise: 0.14, size: 0.6, swirl: 0.3, twinkle: 0.8 },
+    streams: { level: 0, from: 1 }, rings: { level: 0.6, dashes: 0, spin: 0.05 }, sparks: { level: 0.3, count: 40, speed: 0.5 },
+  }),
+  theme('asc-1', 'Gilded', 'Gold, standing up in a column.', ['#ffd66b', '#ffb53f', '#fff4d2', '#ffe9a8'], {
+    act: { sign: 'pillar', manner: 0, with: ['streams', 'motes'] },
+    breath: 0.16, flow: 0.8, body: 0.7,
+    shell: { level: 1, reach: 1.0, flame: 0.2 }, halo: { level: 0.9, size: 1 },
+    rays: { level: 0.6, from: 0.4, count: 10, sharp: 5 }, ribbons: { level: 0.4, count: 3, turns: 0.4, width: 0.05, speed: 0.6, ripple: 0.2 },
+    motes: { level: 1, count: 160, rise: 0.4, size: 0.7, swirl: 0.3, twinkle: 0.9 },
+    streams: { level: 0.9, count: 18, height: 1.3 }, rings: { level: 0.9, dashes: 12, spin: 0.12 }, sparks: { level: 0.5, count: 60, speed: 0.8 },
+  }),
+  theme('asc-2', 'Zenith', 'White gold at noon, rays in every direction.', ['#fff6dc', '#ffd66b', '#ffffff', '#8fb8ff', '#ffe9a8'], {
+    act: { sign: 'sun', manner: 0, with: ['rays', 'motes'] },
+    breath: 0.16, flow: 0.9, body: 0.9,
+    shell: { level: 1.1, reach: 1.4, flame: 0.4 }, halo: { level: 1.2, size: 1.2 },
+    rays: { level: 1.2, from: 0.15, count: 14, sharp: 3 }, ribbons: { level: 0.5, count: 4, turns: 0.5, width: 0.1, speed: 0.6, ripple: 0.3 },
+    motes: { level: 1, count: 190, rise: 0.5, size: 0.8, swirl: 0.4, twinkle: 1 },
+    streams: { level: 0.6, count: 12 }, rings: { level: 1, dashes: 24, spin: 0.15 },
+  }),
+  theme('asc-3', 'Crown', 'A ring of white fire, and the sky behind it.', ['#ffffff', '#ffe9a8', '#9fc2ff', '#ffd66b', '#e9f0ff'], {
+    act: { sign: 'eclipse', manner: 0, with: ['rays', 'motes', 'rings'] },
+    breath: 0.12, flow: 0.7, body: 1,
+    shell: { level: 1.2, reach: 1.1, flame: 0.1 }, halo: { level: 1.4, size: 1.35 },
+    rays: { level: 1, from: 0.1, count: 18, sharp: 8 }, ribbons: { level: 0.7, count: 6, turns: 1.0, width: 0.03, speed: 0.8, ripple: 0.2 },
+    motes: { level: 1.2, count: 240, rise: 0.3, size: 0.6, swirl: 0.8, twinkle: 1.1 },
+    streams: { level: 0.5, count: 10 }, rings: { level: 1.2, dashes: 90, spin: 0.2 }, sparks: { count: 80, speed: 0.9 },
+  }),
+
+  // ── The Grounded: slow, near the ground, alive. Leaf green, pollen, evening gold. ──
+  theme('gro-0', 'Seed', 'Hardly more than warmth. Pollen on still air.', ['#d6e8b0', '#9cc46a', '#fff3cf', '#6f9a58'], {
+    act: { sign: 'ripple', manner: 0, with: ['motes'] },
+    breath: 0.1, flow: 0.35, body: 0.35,
+    shell: { level: 0.6, reach: 0.7, flame: 0.05 }, halo: { level: 0.7, size: 1.0 },
+    rays: { level: 0, from: 1 }, ribbons: { level: 0, from: 1 },
+    motes: { level: 0.9, count: 120, rise: 0.06, size: 1.0, swirl: 0.3, twinkle: 0.5 },
+    streams: { level: 0, from: 1 }, rings: { level: 0.8, dashes: 0, spin: 0.04 }, sparks: { level: 0, from: 1 },
+  }),
+  theme('gro-1', 'Root', 'Green rising from the ground, like sap.', ['#a8dc7a', '#5aa05a', '#ffe9a0', '#3a7a4a'], {
+    act: { sign: 'ripple', manner: 1, with: ['rings', 'streams'] },
+    breath: 0.11, flow: 0.45, body: 0.5,
+    shell: { level: 0.8, reach: 0.9, flame: 0.1 }, halo: { level: 0.85, size: 1.05 },
+    rays: { level: 0, from: 1 }, ribbons: { level: 0.5, count: 4, turns: 0.9, width: 0.05, speed: 0.4, spread: 0.8, ripple: 0.3 },
+    motes: { level: 1, count: 160, rise: 0.12, size: 1.0, swirl: 0.4, twinkle: 0.6 },
+    streams: { level: 0.7, count: 14, height: 0.8 }, rings: { level: 1.1, dashes: 0, spin: 0.05 }, sparks: { level: 0, from: 1 },
+  }),
+  theme('gro-2', 'Canopy', 'Vines of light, and leaves moving in it.', ['#b8f08a', '#4fb86a', '#ffe9a0', '#2f8f6a', '#e9ffd0'], {
+    act: { sign: 'aurora', manner: 0, with: ['motes'] },
+    breath: 0.11, flow: 0.5, body: 0.6,
+    shell: { level: 0.9, reach: 1.2, flame: 0.15 }, halo: { level: 1.0, size: 1.2 },
+    rays: { level: 0, from: 1 }, ribbons: { level: 0.9, count: 6, turns: 1.2, width: 0.06, speed: 0.45, spread: 1.1, ripple: 0.4 },
+    motes: { level: 1.2, count: 220, rise: 0.1, size: 1.2, swirl: 0.6, twinkle: 0.7 },
+    streams: { level: 0.4, count: 10 }, rings: { level: 0.9, dashes: 0, spin: 0.05 }, sparks: { level: 0.2, count: 30, speed: 0.4 },
+  }),
+  theme('gro-3', 'Old Growth', 'Evening gold through green. Wide, warm and in no hurry.', ['#fff1b8', '#ffc45a', '#9be07a', '#3f9f6f', '#ffffff'], {
+    act: { sign: 'sphere', manner: 0, with: ['motes', 'rings'] },
+    breath: 0.09, flow: 0.4, body: 0.75,
+    shell: { level: 1, reach: 1.4, flame: 0.15 }, halo: { level: 1.4, size: 1.45 },
+    rays: { level: 0.5, from: 0.5, count: 7, sharp: 2 }, ribbons: { level: 0.8, count: 5, turns: 0.8, width: 0.12, speed: 0.35, spread: 1.2, ripple: 0.3 },
+    motes: { level: 1.4, count: 260, rise: 0.08, size: 1.3, swirl: 0.5, twinkle: 0.9 },
+    streams: { level: 0.3, count: 8 }, rings: { level: 1, dashes: 0, spin: 0.04 }, sparks: { level: 0.2, count: 30, speed: 0.4 },
+  }),
+
+  // ── The Frontier: quick and curious. Teal, amber, starlight; and at the end, the night sky itself. ──
+  theme('fro-0', 'Signal', 'One bright thing in the dark, looking for more.', ['#bff4ea', '#49c2b8', '#ffcf8a', '#ffffff'], {
+    act: { sign: 'pulse', manner: 0, with: ['sparks'] },
+    breath: 0.3, flow: 1.2, body: 0.5,
+    shell: { level: 0.8, reach: 0.6, flame: 0.1 }, halo: { level: 0.5, size: 0.8 },
+    rays: { level: 0, from: 1 }, ribbons: { level: 0, from: 1 },
+    motes: { level: 0.6, count: 80, rise: 0.4, size: 0.6, swirl: 1.2, twinkle: 1 },
+    streams: { level: 0, from: 1 }, rings: { level: 0.6, dashes: 4, spin: 0.5 }, sparks: { level: 1, from: 0.2, count: 90, speed: 1.3, crackle: 0.3 },
+  }),
+  theme('fro-1', 'Compass', 'A rose of light on the ground, turning to find north.', ['#8fe8ff', '#3f9dff', '#ffb65a', '#e9fbff'], {
+    act: { sign: 'wheel', manner: 0, with: ['rings', 'motes'] },
+    breath: 0.24, flow: 1.1, body: 0.6,
+    shell: { level: 0.9, reach: 0.8, flame: 0.1 }, halo: { level: 0.7, size: 0.95 },
+    rays: { level: 0.5, from: 0.4, count: 8, sharp: 9 }, ribbons: { level: 0.6, count: 4, turns: 1.3, width: 0.03, speed: 1.4, ripple: 0.6 },
+    motes: { level: 0.8, count: 130, rise: 0.3, size: 0.6, swirl: 1.6, twinkle: 1 },
+    streams: { level: 0.3, count: 8 }, rings: { level: 1.3, dashes: 8, spin: 0.6 }, sparks: { level: 0.7, count: 70, speed: 1.1 },
+  }),
+  theme('fro-2', 'Northstar', 'White, sharp and steady: something to steer by.', ['#ffffff', '#bcd8ff', '#7fe0d8', '#ffd9a0'], {
+    act: { sign: 'bolt', manner: 0, with: ['rays', 'sparks'] },
+    breath: 0.2, flow: 1.0, body: 0.8,
+    shell: { level: 1.1, reach: 0.7, flame: 0 }, halo: { level: 0.9, size: 1.0 },
+    rays: { level: 1.2, from: 0.15, count: 8, sharp: 10 }, ribbons: { level: 0.6, count: 5, turns: 1.5, width: 0.025, speed: 1.6, ripple: 0.4 },
+    motes: { level: 1, count: 190, rise: 0.2, size: 0.5, swirl: 1.2, twinkle: 1.2 },
+    streams: { level: 0.3, count: 8 }, rings: { level: 1, dashes: 16, spin: 0.4 }, sparks: { count: 100, speed: 1.2 },
+  }),
+  { ...theme('fro-3', 'Uncharted', 'The body becomes the night sky it set out under.', ['#e9f4ff', '#2f6bff', '#ffffff', '#7fe0d8', '#ffb65a'], {
+    act: { sign: 'galaxy', manner: 1, with: ['motes'] },
+    breath: 0.14, flow: 0.7, body: 0.7,
+    shell: { level: 1, reach: 1.0, flame: 0.05 }, halo: { level: 1.1, size: 1.25 },
+    rays: { level: 0.4, from: 0.5, count: 8, sharp: 9 }, ribbons: { level: 0.8, count: 6, turns: 1.1, width: 0.05, speed: 0.8, ripple: 0.4 },
+    motes: { level: 1.4, count: 260, rise: 0.12, size: 0.7, swirl: 1.4, twinkle: 1.3 },
+    streams: { level: 0, from: 1 }, rings: { level: 0.9, dashes: 60, spin: 0.2 }, sparks: { level: 0.5, count: 60, speed: 0.7 },
+  }), cosmos: 0.85 },
+
+  // ── The Phoenix: what is left after a fire, and what comes of it. Ash, ember, flame, and a morning. ──
+  theme('pho-0', 'Ash', 'Grey, and falling. The fire is out; the warmth is not.', ['#d9d2cf', '#8a8582', '#ffb38a', '#5a5654'], {
+    act: { sign: 'steam', manner: 0, with: ['streams'] },
+    breath: 0.12, flow: 0.5, body: 0.3,
+    shell: { level: 0.6, reach: 0.8, flame: 0.2 }, halo: { level: 0.5, size: 0.9 },
+    rays: { level: 0, from: 1 }, ribbons: { level: 0, from: 1 },
+    motes: { level: 1, count: 150, rise: 0.2, size: 0.9, swirl: 0.5, twinkle: 0.3, fall: 0.8 },
+    streams: { level: 0.6, count: 12, height: 0.9 }, rings: { level: 0.5, dashes: 0, spin: 0.03 }, sparks: { level: 0.3, count: 30, speed: 0.4 },
+  }),
+  theme('pho-1', 'Cinder', 'Red under the grey, in a slow heavy beat.', ['#ff8a4a', '#d9361e', '#ffc27a', '#7a1c12'], {
+    act: { sign: 'pulse', manner: 1, with: ['sparks', 'streams'] },
+    breath: 0.26, flow: 0.9, body: 0.6,
+    shell: { level: 1, reach: 1.0, flame: 0.6 }, halo: { level: 0.8, size: 0.95 },
+    rays: { level: 0, from: 1 }, ribbons: { level: 0, from: 1 },
+    motes: { level: 1, count: 150, rise: 0.5, size: 0.7, swirl: 0.5, twinkle: 1 },
+    streams: { level: 0.8, count: 16, height: 1.0 }, rings: { level: 1, dashes: 0, spin: 0.1 }, sparks: { level: 1, from: 0.2, count: 110, speed: 1.0, crackle: 0.2 },
+  }),
+  theme('pho-2', 'Blaze', 'It has caught. Tall flame, orange to white.', ['#ffb04a', '#ff5a1e', '#fff0b0', '#ff2a4a'], {
+    act: { sign: 'blaze', manner: 0, with: ['streams', 'sparks', 'rings'] },
+    breath: 0.3, flow: 1.4, body: 0.85,
+    shell: { level: 1.3, reach: 1.9, flame: 1 }, halo: { level: 1.1, size: 1.1 },
+    rays: { level: 0.3, from: 0.6, count: 9, sharp: 3 }, ribbons: { level: 0.5, count: 5, turns: 0.6, width: 0.07, speed: 1.6, ripple: 1.2 },
+    motes: { level: 1.1, count: 190, rise: 0.7, size: 0.8, swirl: 0.6, twinkle: 1 },
+    streams: { level: 1.1, count: 22, height: 1.3 }, rings: { level: 1.1, dashes: 0, spin: 0.2 }, sparks: { count: 130, speed: 1.3, crackle: 0.3 },
+  }),
+  theme('pho-3', 'Reborn', 'White gold and rose, rising: fire that has become light.', ['#fff6d6', '#ffc34a', '#ff7ab0', '#ffffff', '#ff8a2a'], {
+    act: { sign: 'pillar', manner: 1, with: ['rays', 'streams', 'motes', 'sparks'] },
+    breath: 0.2, flow: 1.1, body: 1,
+    shell: { level: 1.3, reach: 1.8, flame: 0.7 }, halo: { level: 1.4, size: 1.35 },
+    rays: { level: 1.1, from: 0.2, count: 12, sharp: 2.4 }, ribbons: { level: 0.8, count: 6, turns: 0.7, width: 0.1, speed: 1.0, ripple: 0.6 },
+    motes: { level: 1.4, count: 260, rise: 0.6, size: 0.9, swirl: 0.6, twinkle: 1.1 },
+    streams: { level: 1, count: 20, height: 1.4 }, rings: { level: 1.1, dashes: 0, spin: 0.15 }, sparks: { count: 120, speed: 1.1 },
+  }),
+]
+
+export const themeById = Object.fromEntries([...THEMES, ...SKETCH_AURAS].map((t) => [t.id, t])) as Record<string, AuraTheme>
 
 /** What an administrator can change about a theme without touching it. */
 export interface ThemeTuning { intensity?: number; pulse?: number; density?: number; off?: string[] }

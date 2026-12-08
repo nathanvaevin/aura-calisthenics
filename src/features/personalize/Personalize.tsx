@@ -113,6 +113,13 @@ export default function Personalize() {
             {step === 'theme' && (
               <>
                 <ThemeStep value={trying} onChange={setTrying} released={released} admin={admin} character={personalOf(me.athlete).character ?? 'male'} />
+                {/* The universes being sketched: a lab only the owner is shown, until he has judged them. */}
+                {admin && (
+                  <button onClick={() => navigate('/lab/universes')} data-open-universes className="card pressable mt-3.5 flex w-full max-w-md items-center justify-between gap-3 p-4 text-left">
+                    <span><Eyebrow>Prototype · only you see this</Eyebrow><span className="mt-1 block text-[14px]">Open the universe lab: four being sketched, beside these</span></span>
+                    <ArrowRight size={16} className="shrink-0 text-ink-3" />
+                  </button>
+                )}
                 <section className="mt-8 max-w-md" data-text-size>
                   <Eyebrow className="mb-2.5">Text size</Eyebrow>
                   <TextSize />

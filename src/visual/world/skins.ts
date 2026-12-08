@@ -60,4 +60,40 @@ export const SKINS: Partial<Record<UniverseId, WorldSkin>> = {
   },
 }
 
+/** The skill world in the four universes being sketched (VISUALS.md §17): the same world, in each one's sky and stone. */
+export const SKETCH_SKINS: Record<string, WorldSkin> = {
+  ascension: {
+    kind: 'island',
+    low: ['#ffd9a0', '#8fa6e0', '#2a3a7a'], high: ['#3a5ab0', '#16245e', '#050a22'],
+    glow: '#ffe2a8', stars: 0.5,
+    rock: ['#d9d2c4', '#6a6a86'], top: ['#f4efe2', '#b9b4c6'],
+    locked: '#6f7696', mist: '#3a4676', cloud: '#fff1dc',
+    key: '#fff0d6', ambient: ['#cfdcff', '#6a5a4a'], goal: '#ffd58a',
+  },
+  grounded: {
+    kind: 'island',
+    low: ['#ffe2a8', '#9cc4a0', '#3a5a52'], high: ['#5a8a86', '#24443e', '#0a1614'],
+    glow: '#ffe9b0', stars: 0.2,
+    rock: ['#8a7a66', '#3a3228'], top: ['#9cd070', '#4f8a3a'],
+    locked: '#5f6a56', mist: '#3a4a40', cloud: '#f2ecd6',
+    key: '#fff0d0', ambient: ['#dcefd6', '#4a4026'], goal: '#fff1b8',
+  },
+  frontier: {
+    kind: 'island',
+    low: ['#ff9a5c', '#7a3a5a', '#1a1a40'], high: ['#141c4a', '#080c26', '#02030a'],
+    glow: '#ffb07a', stars: 1,
+    rock: ['#b0624a', '#4a2620'], top: ['#d98a5a', '#8a4a34'],
+    locked: '#5a4a5a', mist: '#2a1c36', cloud: '#e9a68a',
+    key: '#ffe2c9', ambient: ['#aab6f0', '#5a2c22'], goal: '#7ff0e0',
+  },
+  phoenix: {
+    kind: 'island',
+    low: ['#ffb04a', '#c0444a', '#3a1c34'], high: ['#4a2452', '#1c0c24', '#060308'],
+    glow: '#ff9a4a', stars: 0.4,
+    rock: ['#4a3e42', '#1a1416'], top: ['#e9a03c', '#8a5a2a'],
+    locked: '#4a4046', mist: '#3a1c22', cloud: '#ffb48a',
+    key: '#ffe2c0', ambient: ['#ffc0a8', '#4a1c14'], goal: '#fff0b0',
+  },
+}
+
 export const skinOf = (universe: UniverseId): WorldSkin => SKINS[universe] ?? SKINS.aura!

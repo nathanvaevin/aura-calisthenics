@@ -6,7 +6,7 @@ import type { PerformerSpec } from '../player'
 import { createActor, type Actor } from '../character'
 import { styleOf } from '../styles'
 import { WorldScene } from './scene'
-import { skinOf } from './skins'
+import { skinOf, type WorldSkin } from './skins'
 import { cx } from '@/lib/format'
 
 export interface WorldHandle { /** Goes to a stone. */ lookAt: (skillId: string) => void }
@@ -18,7 +18,7 @@ export interface WorldHandle { /** Goes to a stone. */ lookAt: (skillId: string)
  * It fills its parent. `hero` is the athlete's own character as a stage would be given it (`performerOf`); it stands
  * on the stone the athlete has reached. This file brings in the 3D engine: load it lazily.
  */
-export default function World3D({ discipline, state, statuses, hero, glow, onOpen, handle, start }: {
+export default function World3D({ discipline, state, statuses, hero, glow, onOpen, handle, start, skin }: {
   discipline: DisciplineId
   state: WorldState
   statuses: SkillStatuses
@@ -29,6 +29,8 @@ export default function World3D({ discipline, state, statuses, hero, glow, onOpe
   handle?: React.Ref<WorldHandle>
   /** The stone to open on. Left out: where the athlete stands. */
   start?: string
+  /** The look of the world, where it is not the universe's own (a universe being sketched). */
+  skin?: WorldSkin
 }) {
   const box = useRef<HTMLDivElement>(null), canvas = useRef<HTMLCanvasElement>(null), labels = useRef<HTMLDivElement>(null)
   const scene = useRef<WorldScene | null>(null)
@@ -45,7 +47,7 @@ export default function World3D({ discipline, state, statuses, hero, glow, onOpe
     const css = getComputedStyle(el)
     const colourOf = (d: string) => css.getPropertyValue(`--d-${d}`).trim() || '#ffffff'
     let s: WorldScene
-    try { s = new WorldScene(cv, world, skinOf(universe), colourOf(discipline), colourOf) } catch { setFailed(true); return }
+    try { s = new WorldScene(cv, world, skin ?? skinOf(universe), colourOf(discipline), colourOf) } catch { setFailed(true); return }
     scene.current = s
     if (import.meta.env.DEV) (window as unknown as { __world?: WorldScene }).__world = s
     const size = () => s.resize(el.clientWidth, el.clientHeight)

@@ -17,7 +17,7 @@ export interface DemoHandle { /** The Aura let go at once: everyone on stage, or
  *
  * This file brings in the 3D engine: load it lazily.
  */
-export default function Demo({ cast, ratio = 1, controls = 'simple', margin, angle: opening, className, handle, label, fill, safe, activate, calling, onActivate, closeUp, opens, onTap }: {
+export default function Demo({ cast, ratio = 1, controls = 'simple', margin, angle: opening, className, handle, label, fill, safe, activate, calling, onActivate, closeUp, opens, onTap, progress }: {
   cast: PerformerSpec[]
   /** Width over height of the stage. */
   ratio?: number
@@ -45,6 +45,8 @@ export default function Demo({ cast, ratio = 1, controls = 'simple', margin, ang
   opens?: 'round'
   /** The stage was touched and let go without being dragged (a drag turns the character; a touch that stops it turning by itself is only that). */
   onTap?: () => void
+  /** How far along its athlete the place is, 0 to 3, where the place changes with progress. */
+  progress?: number
 }) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const box = useRef<HTMLDivElement>(null)
@@ -64,8 +66,9 @@ export default function Demo({ cast, ratio = 1, controls = 'simple', margin, ang
     if (safe) player.current?.setSafeArea(safe.top, safe.bottom, !shown.current)
   }, [safe?.top, safe?.bottom]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const closeRef = useRef(closeUp), marginRef = useRef(margin)
-  closeRef.current = closeUp; marginRef.current = margin
+  const closeRef = useRef(closeUp), marginRef = useRef(margin), progressRef = useRef(progress)
+  closeRef.current = closeUp; marginRef.current = margin; progressRef.current = progress
+  useEffect(() => { if (progress !== undefined && player.current) player.current.progress = progress }, [progress])
   useEffect(() => { player.current?.lookAt(closeUp ?? null) }, [closeUp])
 
   useImperativeHandle(handle, () => ({ release: (who) => player.current?.release(who), charge: (who) => player.current?.charge(who), restart: () => { player.current?.restart(); setPlaying(true) }, turn: (degrees) => player.current?.turn(degrees) }), [])
@@ -79,6 +82,7 @@ export default function Demo({ cast, ratio = 1, controls = 'simple', margin, ang
     player.current = p
     if (marginRef.current) p.margin = marginRef.current
     p.lookAt(closeRef.current ?? null)
+    if (progressRef.current !== undefined) p.progress = progressRef.current
     if (safeRef.current) p.setSafeArea(safeRef.current.top, safeRef.current.bottom, true)
     p.onState = setState
     const size = () => p.resize(el.clientWidth, el.clientHeight)

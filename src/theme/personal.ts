@@ -95,8 +95,12 @@ export function unlockProgress(u: Unlock, s: Standing): number {
 /** Every universe is with athletes unless an administrator switches it off (the owner's choice, 2026-11-25). */
 export type Released = Partial<Record<UniverseId, boolean>>
 
-/** A universe added since then starts switched off, and is with athletes only once the owner has looked at it and switched it on. */
-export const STARTS_OFF: UniverseId[] = ['winter']
+/**
+ * A universe added since then starts switched off, and is with athletes only once the owner has looked at it and
+ * switched it on. None is held back now: Winter Wonderland was, until he said it is complete and to be enabled
+ * (2026-12-08). He can still switch it off in the Studio, as he can any other.
+ */
+export const STARTS_OFF: UniverseId[] = []
 
 /** Whether athletes have a universe: the owner's switch, or where it has not been touched, how the universe starts. */
 export const universeOn = (universe: UniverseId, released: Released) => universe === 'aura' || (released[universe] ?? !STARTS_OFF.includes(universe))

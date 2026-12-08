@@ -127,6 +127,9 @@ export class Player {
     this.raf = requestAnimationFrame(this.frame)
   }
 
+  /** How far along its athlete the place is, 0 to 3: a place made to change with progress goes there as one watches. */
+  set progress(v: number) { this.stage.progress = v }
+
   /** Puts these performers on stage, replacing whoever was there. */
   async setCast(specs: PerformerSpec[], opts: { keepView?: boolean } = {}) {
     const generation = ++this.generation

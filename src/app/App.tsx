@@ -44,6 +44,7 @@ const WorldPage = lazy(() => import('@/features/world/WorldPage'))
 // A design exploration of the world, for the owner alone (VISUALS.md §16): nothing an athlete has goes through these.
 const LabWorld = lazy(() => import('@/features/world/LabWorld'))
 const LabTry = lazy(() => import('@/features/world/LabWorld').then((m) => ({ default: m.LabTry })))
+const UniverseLab = lazy(() => import('@/features/lab/UniverseLab'))
 
 function ScrollReset() {
   const { pathname } = useLocation()
@@ -166,6 +167,7 @@ export function App() {
           <Route path="/world" element={<Suspense fallback={null}><WorldPage /></Suspense>} />
           <Route path="/lab/world" element={<Suspense fallback={null}><LabWorld /></Suspense>} />
           <Route path="/lab/try/:skillId" element={<Suspense fallback={null}><LabTry /></Suspense>} />
+          <Route path="/lab/universes" element={<Suspense fallback={null}><UniverseLab /></Suspense>} />
           <Route path="/assess/:sessionId" element={<AssessHub />} />
           <Route path="/assess/:sessionId/station/:station" element={<StationRunner />} />
           <Route path="/assess/:sessionId/reveal" element={<Reveal />} />

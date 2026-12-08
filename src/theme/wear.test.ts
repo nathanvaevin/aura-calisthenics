@@ -109,7 +109,7 @@ describe('what there is to wear', () => {
     const dressed = { ...DEFAULT_PERSONAL, character: 'female' as const, wear: { head: { item: 'santa', colour: 'red' }, neck: { item: 'scarf-long', colour: 'pine' } } }
     expect(wearing({ ...dressed, theme: 'winter' }, none, { winter: true }).wear?.map((p) => p.file)).toEqual(['santa', 'scarf-long'])
     // Winter switched off, or another theme on: the choice is kept and nothing is worn.
-    expect(wearing({ ...dressed, theme: 'winter' }, none, {}).wear).toBeUndefined()
+    expect(wearing({ ...dressed, theme: 'winter' }, none, { winter: false }).wear).toBeUndefined()
     for (const theme of ['dark', 'light', 'power', 'power-light', 'iron'] as const) expect(wearing({ ...dressed, theme }, none, { winter: true }).wear, theme).toBeUndefined()
     expect(performerOf(wearing({ ...dressed, theme: 'winter' }, none, { winter: true })).style?.wear).toHaveLength(2)
     expect(performerOf(standardLook('male')).style?.wear).toBeUndefined()

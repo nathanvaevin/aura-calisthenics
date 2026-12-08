@@ -64,12 +64,12 @@ describe('the places a character can stand in', () => {
   })
 
   it('has a painting for every place it lists', () => {
-    const source = ['backdrop.ts', 'signature.ts', 'winterPlaces.ts', 'worldPlaces.ts'].map((f) => readFileSync(resolve(__dirname, f), 'utf8')).join('\n')
+    const source = ['backdrop.ts', 'signature.ts', 'winterPlaces.ts', 'worldPlaces.ts', 'sketchPlaces.ts'].map((f) => readFileSync(resolve(__dirname, f), 'utf8')).join('\n')
     for (const s of SCENES) expect(new RegExp(`SCENE == ${s.paint}\\b`).test(source), s.id).toBe(true)
   })
 
   it('names no function of its own after one the language has: that painting would not compile, and stay black', () => {
-    const source = ['backdrop.ts', 'signature.ts', 'winterPlaces.ts', 'worldPlaces.ts'].map((f) => readFileSync(resolve(__dirname, f), 'utf8')).join('\n')
+    const source = ['backdrop.ts', 'signature.ts', 'winterPlaces.ts', 'worldPlaces.ts', 'sketchPlaces.ts'].map((f) => readFileSync(resolve(__dirname, f), 'utf8')).join('\n')
     const own = [...source.matchAll(/^\s*(?:float|vec[234]|mat[234]|bool|int|void)\s+(\w+)\s*\(/gm)].map((m) => m[1])
     expect(own.length).toBeGreaterThan(10)
     const taken = 'sign abs floor ceil fract mod min max clamp mix step smoothstep length distance dot cross normalize reflect refract sin cos tan asin acos atan pow exp log exp2 log2 sqrt inversesqrt round trunc transpose inverse texture any all not equal dFdx dFdy fwidth radians degrees'.split(' ')

@@ -176,12 +176,13 @@ describe('what an athlete wears', () => {
     expect(isReleased('light', {}, false)).toBe(true)
     // Every theme is with athletes until switched off, except a universe that starts off: that one only once it is switched on.
     for (const id of THEME_IDS) expect(isReleased(id, {}, false), id).toBe(!STARTS_OFF.includes(THEMES[id].universe))
-    expect(STARTS_OFF).toEqual(['winter'])
-    expect(isReleased('winter', {}, false)).toBe(false)
-    expect(isReleased('winter', {}, true)).toBe(true)
-    expect(isReleased('winter', { winter: true }, false)).toBe(true)
-    expect(wearing({ ...chosen, theme: 'winter' }, none, {}).theme).toBe('dark')
-    expect(wearing({ ...chosen, theme: 'winter' }, none, { winter: true }).form.id).toBe('frostbite')
+    // None is held back now: Winter Wonderland is with athletes (the owner, 2026-12-08), and he can still switch it off.
+    expect(STARTS_OFF).toEqual([])
+    expect(isReleased('winter', {}, false)).toBe(true)
+    expect(isReleased('winter', { winter: false }, false)).toBe(false)
+    expect(isReleased('winter', { winter: false }, true)).toBe(true)
+    expect(wearing({ ...chosen, theme: 'winter' }, none, { winter: false }).theme).toBe('dark')
+    expect(wearing({ ...chosen, theme: 'winter' }, none, {}).form.id).toBe('frostbite')
     expect(wearing(chosen, none, {}).theme).toBe('power')
     const off = { power: false }
     expect(isReleased('power', off, false)).toBe(false)

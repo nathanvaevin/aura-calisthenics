@@ -278,7 +278,55 @@ export const ARRIVALS: SceneDef[] = [
   },
 ]
 
-export const sceneById = (id: string | null | undefined) => (id ? SCENES.find((s) => s.id === id) ?? ARRIVALS.find((s) => s.id === id) : undefined)
+type Light = SceneDef['look']
+const hex = (c: string) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16))
+const between = (a: string, b: string, t: number) => '#' + hex(a).map((v, i) => Math.round(v + (hex(b)[i] - v) * t).toString(16).padStart(2, '0')).join('')
+const num = (a: number, b: number, t: number) => a + (b - a) * t
+/** The light of a place part of the way from how it is first seen to how it is last seen. */
+function lightBetween(a: Required<Pick<Light, 'backdrop' | 'key' | 'rims' | 'fill' | 'floor'>>, b: typeof a, t: number): Light {
+  return {
+    backdrop: between(a.backdrop, b.backdrop, t),
+    key: { colour: between(a.key.colour, b.key.colour, t), power: num(a.key.power, b.key.power, t), from: a.key.from },
+    rims: [0, 1].map((i) => ({ colour: between(a.rims[i].colour, b.rims[i].colour, t), power: num(a.rims[i].power, b.rims[i].power, t) })) as StageLook['rims'],
+    fill: { sky: between(a.fill.sky, b.fill.sky, t), ground: between(a.fill.ground, b.fill.ground, t), power: num(a.fill.power, b.fill.power, t) },
+    floor: { colour: between(a.floor.colour, b.floor.colour, t), shadow: num(a.floor.shadow, b.floor.shadow, t), wash: num(a.floor.wash ?? 1, b.floor.wash ?? 1, t) },
+  }
+}
+
+/**
+ * The places of the four universes being sketched (VISUALS.md §17, `sketchPlaces.ts`). Each is one place that changes
+ * with how far its athlete has come, in four stages (`Backdrop.progress`); its light changes with it, so each stage
+ * is a scene of its own here, `grove@2`, sharing the painting. For the owner to judge: they belong to no stage
+ * (`on` is empty), so no athlete is offered one.
+ */
+export const SKETCH_STAGES = 4
+const SKETCHED: { id: string; name: string; line: string; paint: number; swatch: [string, string]; fire?: SceneDef['fire']; first: Parameters<typeof lightBetween>[0]; last: Parameters<typeof lightBetween>[0] }[] = [
+  {
+    id: 'terrace', name: 'The high terrace', line: 'Pale stone on the mountain. The summit sinks from overhead to underfoot, and the sun comes up.', paint: 22, swatch: ['#ffd58a', '#27305e'], fire: { rim: 0, amount: 0.1 },
+    first: { backdrop: '#0c1024', key: { colour: '#dfe6ff', power: 1.5, from: [1.8, 4.0, 3.0] }, rims: [{ colour: '#8fa6e8', power: 1.7 }, { colour: '#c9b8ff', power: 1.1 }], fill: { sky: '#aab6e8', ground: '#1c1c30', power: 0.34 }, floor: { colour: '#8fa0d8', shadow: 0.4, wash: 0.5 } },
+    last: { backdrop: '#3a4a86', key: { colour: '#fff4e2', power: 2.2, from: [1.8, 4.0, 3.0] }, rims: [{ colour: '#ffcf7a', power: 2.9 }, { colour: '#ffe9c2', power: 2.0 }], fill: { sky: '#cfe0ff', ground: '#6a5a48', power: 0.52 }, floor: { colour: '#ffd9a0', shadow: 0.48, wash: 0.8 } },
+  },
+  {
+    id: 'grove', name: 'The grove', line: 'A clearing in an old wood, still water behind. It comes into leaf, and then into its evening.', paint: 23, swatch: ['#9cc46a', '#2c3a2a'],
+    first: { backdrop: '#2a3432', key: { colour: '#eef6f2', power: 1.7, from: [1.8, 4.0, 3.0] }, rims: [{ colour: '#cfe6dc', power: 1.3 }, { colour: '#e9f2e6', power: 1.0 }], fill: { sky: '#dce8e4', ground: '#3a342a', power: 0.56 }, floor: { colour: '#cfe0d6', shadow: 0.36, wash: 0.4 } },
+    last: { backdrop: '#2c3420', key: { colour: '#fff0d6', power: 2.0, from: [1.8, 4.0, 3.0] }, rims: [{ colour: '#ffc46a', power: 2.6 }, { colour: '#ffe2a8', power: 1.7 }], fill: { sky: '#ffe9c2', ground: '#3a4a22', power: 0.5 }, floor: { colour: '#ffcf7a', shadow: 0.46, wash: 0.7 } },
+  },
+  {
+    id: 'outpost', name: 'The outpost', line: 'A camp on red rock. Lands that were not known show themselves, and a beacon is lit on each.', paint: 24, swatch: ['#49c2b8', '#5a2a22'], fire: { rim: 1, amount: 0.22 },
+    first: { backdrop: '#2a1626', key: { colour: '#ffe2cf', power: 1.8, from: [1.8, 4.0, 3.0] }, rims: [{ colour: '#ff8a4a', power: 2.2 }, { colour: '#ff9a4a', power: 1.9 }], fill: { sky: '#c9a6c8', ground: '#5a2c20', power: 0.42 }, floor: { colour: '#ff9a5c', shadow: 0.46, wash: 0.6 } },
+    last: { backdrop: '#141a36', key: { colour: '#e6ecff', power: 1.7, from: [1.8, 4.0, 3.0] }, rims: [{ colour: '#8fb4ff', power: 1.9 }, { colour: '#ff9a4a', power: 2.1 }], fill: { sky: '#aebcf0', ground: '#4a2a26', power: 0.4 }, floor: { colour: '#ffb07a', shadow: 0.46, wash: 0.6 } },
+  },
+  {
+    id: 'ashfield', name: 'The ashfield', line: 'Ground a fire has been over. It greens again, and the great tree comes back into leaf.', paint: 25, swatch: ['#ff8a3c', '#231a1c'],
+    first: { backdrop: '#120a0a', key: { colour: '#ffe6d6', power: 1.5, from: [1.8, 4.0, 3.0] }, rims: [{ colour: '#ff5a22', power: 2.3 }, { colour: '#ff8a4a', power: 1.2 }], fill: { sky: '#8a7a80', ground: '#4a1c10', power: 0.3 }, floor: { colour: '#ff6a2a', shadow: 0.5, wash: 0.7 } },
+    last: { backdrop: '#5a2e34', key: { colour: '#fff0dc', power: 2.1, from: [1.8, 4.0, 3.0] }, rims: [{ colour: '#ffb04a', power: 3.0 }, { colour: '#ffd9a0', power: 2.0 }], fill: { sky: '#ffd0c0', ground: '#4a4a20', power: 0.5 }, floor: { colour: '#ffb86a', shadow: 0.46, wash: 0.8 } },
+  },
+]
+export const SKETCH_PLACES: SceneDef[] = SKETCHED.flatMap((p) => Array.from({ length: SKETCH_STAGES }, (_, n) => ({
+  id: `${p.id}@${n}`, name: p.name, line: p.line, paint: p.paint, on: {}, swatch: p.swatch, fire: p.fire, look: lightBetween(p.first, p.last, n / (SKETCH_STAGES - 1)),
+})))
+
+export const sceneById = (id: string | null | undefined) => (id ? SCENES.find((s) => s.id === id) ?? ARRIVALS.find((s) => s.id === id) ?? SKETCH_PLACES.find((s) => s.id === id) : undefined)
 
 /** The scenes a stage can be given, in the order they are offered. */
 export const scenesOn = (stage: StageKey) => SCENES.filter((s) => s.on[stage] !== undefined)

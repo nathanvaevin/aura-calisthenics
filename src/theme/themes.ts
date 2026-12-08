@@ -16,7 +16,7 @@
 import type { BuildId } from '@/visual/body/skeleton'
 
 /** In the order they are offered (the owner's, with the names below, 2026-11-25). The id of a theme never changes: it is what an athlete's choice is stored as. */
-/** `winter` is the seasonal one (Winter Wonderland, 2026-12): added last, and off for athletes until the owner switches it on (`STARTS_OFF`). */
+/** `winter` is the seasonal one (Winter Wonderland, 2026-12): added last, held back while it was made, and with athletes since the owner said so (2026-12-08). */
 export const THEME_IDS = ['dark', 'power', 'iron', 'winter', 'light', 'power-light'] as const
 export type ThemeId = (typeof THEME_IDS)[number]
 

@@ -79,6 +79,19 @@ export const STYLES: Record<UniverseId, CharacterStyle> = {
       room: 0.42, exposure: 1.05,
       floor: { colour: '#9ea8d9', shadow: 0.42 },
     },
+    // Four universes being sketched, for the owner to judge (VISUALS.md §17): each a treatment of this same build, as
+    // Winter Wonderland's is. No theme names one, so no athlete has them. The stage's own light hardly shows: each is
+    // seen in its place (`SKETCH_PLACES`).
+    variants: {
+      // Marble and gilt: pale, polished, a warm edge.
+      ascension: { cloth: '#1c1b26', roughness: 0.26, metalness: 0.22, rim: 0.42, rimColour: '#ffe2a8' },
+      // Clay: matt and warm, nothing shining.
+      grounded: { cloth: '#2c3826', roughness: 0.9, metalness: 0.02, rim: 0.16, rimColour: '#ffe9c2' },
+      // Weathered and practical: canvas blue, a little sheen, a cool edge.
+      frontier: { cloth: '#22344a', roughness: 0.6, metalness: 0.12, rim: 0.3, rimColour: '#8fe0d8' },
+      // Obsidian: dark glass, with the fire on its edge and in its hair.
+      phoenix: { cloth: '#1a1012', roughness: 0.3, metalness: 0.5, rim: 0.75, rimColour: '#ff8a4a', hairGlow: true },
+    },
   },
   // Storm dark, lit from behind by fire: flat colour, a warm shade and black in the deepest shadow.
   power: {

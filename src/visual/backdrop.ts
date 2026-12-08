@@ -16,6 +16,7 @@ import { logoTexture } from './logo'
 import { SIGNATURE, SIGNATURE_MAIN } from './signature'
 import { WINTER, WINTER_MAIN } from './winterPlaces'
 import { WORLD_PLACES, WORLD_PLACES_MAIN } from './worldPlaces'
+import { SKETCH_PLACES_GLSL, SKETCH_PLACES_MAIN } from './sketchPlaces'
 import { Camera, LinearFilter, Matrix4, Mesh, PlaneGeometry, Scene, ShaderMaterial, Vector2, Vector3, WebGLRenderTarget, type PerspectiveCamera, type WebGLRenderer } from 'three'
 
 const VERT = /* glsl */ `
@@ -27,7 +28,7 @@ const FRAG = /* glsl */ `
   precision highp float;
   uniform mat4 uInvProj, uCamWorld;
   uniform vec3 uCam;
-  uniform float uTime, uAspect, uDim, uPix, uHigh, uFacing, uPair, uGust, uSettle;
+  uniform float uTime, uAspect, uDim, uPix, uHigh, uFacing, uPair, uGust, uSettle, uStage;
   uniform sampler2D uLogo;
   uniform vec2 uAt;
   varying vec2 vNdc;
@@ -150,6 +151,7 @@ const FRAG = /* glsl */ `
 ${SIGNATURE}
 ${WINTER}
 ${WORLD_PLACES}
+${SKETCH_PLACES_GLSL}
   void main() {
     vec4 far = uInvProj * vec4(vNdc, 1.0, 1.0);
     vec3 d = normalize((uCamWorld * vec4(normalize(far.xyz / far.w), 0.0)).xyz);
@@ -312,7 +314,7 @@ ${WORLD_PLACES}
       if (down) col = mix(paper * (0.95 + 0.05 * noise(g.xz * 1.3)), paper, smoothstep(2.0, 14.0, away));
       float petals = specks(uv, 4.0, vec2(uTime * 0.02, uTime * 0.07), 0.035, 6.0);
       col = mix(col, vec3(0.89, 0.31, 0.18), petals * 0.85);
-${SIGNATURE_MAIN}${WINTER_MAIN}${WORLD_PLACES_MAIN}#endif
+${SIGNATURE_MAIN}${WINTER_MAIN}${WORLD_PLACES_MAIN}${SKETCH_PLACES_MAIN}#endif
 #if SCENE >= 13
     // Changing from one winter place to another: a gust of snow goes across, and the new place is what it leaves behind.
     if (uGust < 1.6) {
@@ -356,7 +358,7 @@ export class Backdrop {
       depthTest: false, depthWrite: false, toneMapped: false,
       uniforms: {
         uInvProj: { value: new Matrix4() }, uCamWorld: { value: new Matrix4() }, uCam: { value: new Vector3() }, uTime: { value: 0 }, uAspect: { value: 1 },
-        uDim: { value: 1 }, uPix: { value: 0.001 }, uHigh: { value: 800 }, uFacing: { value: 0 }, uPair: { value: 0 }, uGust: { value: 99 }, uSettle: { value: 0 }, uAt: { value: new Vector2() }, uLogo: { value: null },
+        uDim: { value: 1 }, uPix: { value: 0.001 }, uHigh: { value: 800 }, uFacing: { value: 0 }, uPair: { value: 0 }, uGust: { value: 99 }, uSettle: { value: 0 }, uStage: { value: 0 }, uAt: { value: new Vector2() }, uLogo: { value: null },
       },
       // Each place is a program of its own: a phone compiles only the one it shows.
       defines: { SCENE: 0 },
@@ -384,6 +386,7 @@ export class Backdrop {
       // From one winter place to another, a gust of snow crosses the picture; snow starts settling afresh.
       this.gust = paint >= WINTER_FROM && paint <= WINTER_TO && m.defines.SCENE >= WINTER_FROM && m.defines.SCENE <= WINTER_TO ? 0 : NO_GUST
       this.since = 0
+      this.stage = this.wanted
       m.defines.SCENE = paint; m.needsUpdate = true
     }
     // The name is on the two Aura places.
@@ -392,6 +395,14 @@ export class Backdrop {
   }
 
   private gust = NO_GUST
+  private wanted = 0
+  private stage = 0
+
+  /**
+   * How far along its athlete a place is, 0 to 3, for a place that changes as they progress (`sketchPlaces.ts`): it
+   * goes there over a few seconds, so the change is something to watch. Every other place takes no notice.
+   */
+  set progress(v: number) { this.wanted = Math.max(0, Math.min(3, v)) }
   private since = 0
   private last = 0
 
@@ -424,6 +435,9 @@ export class Backdrop {
     this.since += dt
     u.uGust.value = this.gust
     u.uSettle.value = Math.min(1, this.since / SETTLES_IN)
+    // A place standing still is simply where it should be.
+    this.stage = dt > 0 ? this.stage + (this.wanted - this.stage) * (1 - Math.exp(-dt * 1.15)) : this.wanted
+    u.uStage.value = this.stage
     u.uAspect.value = width / height
     u.uHigh.value = h
     // How much of the view one pixel takes, to soften edges by exactly that.
