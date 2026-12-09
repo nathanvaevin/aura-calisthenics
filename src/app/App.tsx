@@ -40,7 +40,7 @@ const Studio = lazy(() => import('@/features/studio/Studio'))
 // Personalization previews the character: it comes with the movements, so it loads when opened.
 const Personalize = lazy(() => import('@/features/personalize/Personalize'))
 const CharacterPage = lazy(() => import('@/features/personalize/CharacterPage'))
-// The skill tree as a world: a prototype for the owner; it brings the 3D engine, so it loads when opened.
+// The skill tree as a world, entered from the tree; it brings the 3D engine, so it loads when opened.
 const WorldPage = lazy(() => import('@/features/world/WorldPage'))
 // A design exploration of the world, for the owner alone (VISUALS.md §16): nothing an athlete has goes through these.
 const LabWorld = lazy(() => import('@/features/world/LabWorld'))

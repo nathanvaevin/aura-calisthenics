@@ -1,10 +1,10 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
-import { Navigate, useNavigate, useSearchParams } from 'react-router'
+import { useNavigate, useSearchParams } from 'react-router'
 import { ArrowLeft, LocateFixed } from 'lucide-react'
 import type { DisciplineId } from '@/domain/types'
 import { DISCIPLINES, disciplineById, skillById } from '@/domain/catalog'
 import { worldOf, worldState } from '@/domain/world'
-import { useIsAdmin, useMe } from '@/data/hooks'
+import { useMe } from '@/data/hooks'
 import { performerOf } from '@/theme/cast'
 import { useWearing } from '@/theme/useTheme'
 import { SkillSheet } from '@/features/tree/SkillSheet'
@@ -15,13 +15,13 @@ import { cx, dvar } from '@/lib/format'
 const World3D = lazy(() => import('@/visual/world/World3D'))
 
 /**
- * A discipline as a world to go through (the owner's brief for the skill tree, 2026-12-04). A prototype, for the
- * owner alone to judge: the look, and how it runs on a phone. Everything it shows is worked out from the skill tree
- * (`src/domain/world.ts`); touching a stone opens the same sheet the tree opens, so nothing that can be done there
- * is missing here. Athletes still have the tree.
+ * A discipline as a world to go through (the owner's brief for the skill tree, 2026-12-04). With athletes since
+ * 2026-12-09, on his word, as an early version: he judges it well short of what the world is to become, and offers
+ * it until that exists. Everything it shows is worked out from the skill tree (`src/domain/world.ts`); touching a
+ * stone opens the same sheet the tree opens, so nothing that can be done there is missing here. The tree stays, as
+ * the plain view, and is where this is entered from.
  */
 export default function WorldPage() {
-  const admin = useIsAdmin()
   const me = useMe()
   const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
@@ -31,13 +31,12 @@ export default function WorldPage() {
   const handle = useRef<WorldHandle | null>(null)
   const worn = useWearing()
   useEffect(() => lockScroll(), [])
-  // The address says which world is open (not for someone being sent back to the tree).
-  useEffect(() => { if (admin && params.get('d') !== discipline) setParams({ d: discipline }, { replace: true }) }, [admin, discipline, params, setParams])
+  // The address says which world is open.
+  useEffect(() => { if (params.get('d') !== discipline) setParams({ d: discipline }, { replace: true }) }, [discipline, params, setParams])
 
   const world = worldOf(discipline)
   const state = useMemo(() => worldState(world, me.statuses, me.athlete.goals), [world, me.statuses, me.athlete.goals])
   const hero = useMemo(() => performerOf(worn), [worn])
-  if (!admin) return <Navigate to="/tree" replace />
 
   const rating = me.ratings[discipline].rating
   const goTo = (id: string) => { const s = skillById[id]; if (s && s.discipline !== discipline) setDiscipline(s.discipline); handle.current?.lookAt(id); setOpen(id) }
@@ -50,9 +49,9 @@ export default function WorldPage() {
       <div className="pointer-events-none absolute inset-x-0 top-0 h-36 bg-gradient-to-b from-black/60 to-transparent" />
       <header className="safe-top pointer-events-none absolute inset-x-0 top-0">
         <div className="flex items-center gap-3 px-4 pt-3">
-          <button aria-label="Back to the skill tree" onClick={() => navigate('/tree')} className="pressable pointer-events-auto flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/15 bg-black/35 backdrop-blur-md"><ArrowLeft size={17} /></button>
+          <button aria-label="Back to the skill tree" onClick={() => navigate(`/tree?d=${discipline}`)} className="pressable pointer-events-auto flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/15 bg-black/35 backdrop-blur-md"><ArrowLeft size={17} /></button>
           <div className="min-w-0 flex-1">
-            <div className="truncate font-mono text-[10px] tracking-[0.16em] text-white/65 uppercase">{state.mastered} of {world.spots.length} reached · prototype</div>
+            <div className="truncate font-mono text-[10px] tracking-[0.16em] text-white/65 uppercase">{state.mastered} of {world.spots.length} reached</div>
             <div className="display truncate text-[22px] leading-tight">{disciplineById[discipline].name}</div>
           </div>
           <div className="display num text-[30px] leading-none" style={{ color: dvar(discipline) }}>{rating || '—'}</div>

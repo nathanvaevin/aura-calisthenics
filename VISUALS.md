@@ -424,7 +424,7 @@ How they are made, where that differs from the earlier places:
 
 Started 2026-12-04, from the owner's brief: the tree remade as a place an athlete goes through. Built in stages; this section says what exists.
 
-**The idea, in three layers.** A universe of the six disciplines at a glance (2D); each discipline a world of its own to travel up (2.5D); a skill entered as the 3D exercise that already exists. The first stage is the middle layer, as a prototype.
+**The idea, in three layers.** A universe of the six disciplines at a glance (2D); each discipline a world of its own to travel up (2.5D); a skill entered as the 3D exercise that already exists. The first stage is the middle layer; it is with athletes as an early version (see *Who has it*).
 
 **Generated, not drawn** (`src/domain/world.ts`). A discipline's world is worked out from its skills: each branch of the discipline (the catalogue's `lane`) is a chain of stones, each skill a stone, each prerequisite a bridge, and a stone's height is its skill's rating, as on the tree. A stone never stands lower than what it needs. The eleven prerequisites that lie in another discipline arrive as a bridge from a light of that discipline's colour at the world's edge. `BRANCHES` gives each chain a name (Wall work, The handstand, Press…): the coach's to correct. Add a skill or change a prerequisite in the catalogue and the world changes with it; nothing is placed by hand.
 
@@ -434,13 +434,13 @@ Started 2026-12-04, from the owner's brief: the tree remade as a place an athlet
 
 **A look per universe** (`skins.ts`): plain data (the sky from foot to top, rock, what lies on a stone, mist, light). The Aura's is built, and winter's as snow on blue rock; the others wear the Aura's for now. Planets for Goku and training grounds for Baki are stages to come, and will be other shapes of stone (`kind`), not other code for the world.
 
-**Who has it.** Only the owner: `/world`, reached from a card on the Skill Tree that only he is shown. Athletes have the tree as it was.
+**Who has it.** Athletes, since 2026-12-09, on the owner's word: all six disciplines, at `/world`, entered from a card on the Skill Tree (*New · an early version*, *Open … as a world*). His judgement with it: it is nowhere near the standard the Master Pack sets for the world, and it is offered until that exists. The tree is unchanged and stays the plain view; going back from a world returns to the tree of the discipline that was open. Until that day only he was shown it.
 
 **Seen.** All six worlds at phone size at several heights, and wide; 60 frames a second and about 48 draws on this computer; entering from the tree, a touch on a stone, the horizon, travelling, back (13 checks). Found while looking: a touch opened a skill and the same touch closed it again (it now opens on the click that ends the touch).
 
 **Not built yet**: the universe overview; choosing a destination from the world itself (it is chosen on the sheet, as before); flying into a stone to its exercise, and a place for each chain; the celebrations in the world (the level-up beam still plays on the tree); the assessment as charting the map; planets, training grounds and paper for the other themes.
 
-**Honest limits.** Never run on a phone: that is what this prototype is for. Stylised by rule: a stone is a rock, not a modelled island with things on it. What is written under stones can overlap where two stand close. The character is small at this scale. In a light theme the world is still a night sky.
+**Honest limits.** Never run on a phone by us before athletes had it: a device that cannot start it says so and keeps the way back to the tree. Stylised by rule: a stone is a rock, not a modelled island with things on it. What is written under stones can overlap where two stand close. The character is small at this scale. In a light theme the world is still a night sky.
 
 ### World 2.0: a second direction, explored for the Handstand world (2026-12-04)
 

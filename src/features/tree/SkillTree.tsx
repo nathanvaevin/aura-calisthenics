@@ -345,13 +345,11 @@ export function SkillTree() {
           <span className={cx('btn btn-sm shrink-0', total ? 'btn-primary' : 'btn-outline')}>I know where I stand</span>
         </button>
       )}
-      {/* The tree as a world: a prototype only the owner is shown, until he has judged it. */}
-      {admin && (
-        <button onClick={() => navigate(`/world?d=${discipline}`)} data-open-world className="card pressable mb-3 flex w-full items-center justify-between gap-3 p-4 text-left">
-          <span><Eyebrow>Prototype · only you see this</Eyebrow><span className="mt-1 block text-[14px]">Open {disciplineById[discipline].name} as a world</span></span>
-          <span className="btn btn-primary btn-sm shrink-0">Enter</span>
-        </button>
-      )}
+      {/* The tree as a world, for everyone (the owner's word, 2026-12-09): an early version, and it says so. */}
+      <button onClick={() => navigate(`/world?d=${discipline}`)} data-open-world className="card pressable mb-3 flex w-full items-center justify-between gap-3 p-4 text-left">
+        <span className="min-w-0"><Eyebrow>New · an early version</Eyebrow><span className="mt-1 block text-[14px]">Open {disciplineById[discipline].name} as a world</span></span>
+        <span className={cx('btn btn-sm shrink-0', ownCourse ? 'btn-outline' : 'btn-primary')}>Enter</span>
+      </button>
       {/* The second direction being explored, for the Handstand world: also only the owner's. */}
       {admin && (
         <button onClick={() => navigate('/lab/world')} data-open-lab className="card pressable mb-3 flex w-full items-center justify-between gap-3 p-4 text-left">
