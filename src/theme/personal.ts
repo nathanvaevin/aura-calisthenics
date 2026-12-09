@@ -97,10 +97,11 @@ export type Released = Partial<Record<UniverseId, boolean>>
 
 /**
  * A universe added since then starts switched off, and is with athletes only once the owner has looked at it and
- * switched it on. None is held back now: Winter Wonderland was, until he said it is complete and to be enabled
- * (2026-12-08). He can still switch it off in the Studio, as he can any other.
+ * switched it on. Winter Wonderland is held back again (2026-12-09): he said it is complete and to be enabled
+ * (2026-12-08), and then asked that a publish carry the Alumni course and nothing else. It is his to switch on in
+ * the Studio, or to have switched on here.
  */
-export const STARTS_OFF: UniverseId[] = []
+export const STARTS_OFF: UniverseId[] = ['winter']
 
 /** Whether athletes have a universe: the owner's switch, or where it has not been touched, how the universe starts. */
 export const universeOn = (universe: UniverseId, released: Released) => universe === 'aura' || (released[universe] ?? !STARTS_OFF.includes(universe))
