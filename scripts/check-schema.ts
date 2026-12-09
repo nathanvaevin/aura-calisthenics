@@ -98,7 +98,7 @@ const EARLY = '00000000-0000-0000-0000-0000000000e1'
 const CHOSE = '00000000-0000-0000-0000-0000000000e2'
 console.log('Applying schema')
 await db.exec(PRELUDE)
-for (const file of ['0001_core.sql', '0002_storage.sql', '0003_evidence_observed.sql', '0004_assessments.sql', '0005_places.sql', '0006_live.sql', '0007_coach_access.sql', '0008_course_weeks_and_station_mode.sql', '0009_visual_content.sql', '0010_start_over.sql', '0011_personal_style.sql', '0012_ratings_open.sql', '0013_more_themes.sql', '0014_coach_sees_training.sql', '0015_block_name_and_unit.sql', '0016_block_complete.sql', '0017_course_link_switch.sql', '0018_winter.sql']) {
+for (const file of ['0001_core.sql', '0002_storage.sql', '0003_evidence_observed.sql', '0004_assessments.sql', '0005_places.sql', '0006_live.sql', '0007_coach_access.sql', '0008_course_weeks_and_station_mode.sql', '0009_visual_content.sql', '0010_start_over.sql', '0011_personal_style.sql', '0012_ratings_open.sql', '0013_more_themes.sql', '0014_coach_sees_training.sql', '0015_block_name_and_unit.sql', '0016_block_complete.sql', '0017_course_link_switch.sql', '0018_winter.sql', '0019_personal_course.sql']) {
   // Two athletes from before ratings were opened: one who never chose, one who chose to keep them.
   if (file === '0012_ratings_open.sql') await db.exec(`insert into auth.users (id) values ('${EARLY}'), ('${CHOSE}'); insert into public.athlete_identity (athlete_id) values ('${EARLY}'); insert into public.athlete_identity (athlete_id, sharing_at) values ('${CHOSE}', now());`)
   await db.exec(read(`../supabase/migrations/${file}`))
@@ -572,6 +572,25 @@ await as(T2, 'authenticated', () => db.exec(`update public.courses set link_open
 ;(await count(`select 1 from public.courses where id = '${tcourse}' and not link_open`)) === 1 ? ok('a student cannot open it') : bad('link', 'a student opened a course link')
 await expectOk('the coach opens it again', TC, `update public.courses set link_open = true where id = '${tcourse}';`)
 await expectOk('and the same link works', T2, `insert into public.course_enrollments (course_id, athlete_id) values ('${tcourse}', '${T2}');`)
+
+// ── A course of one's own: the course says so, and each athlete's plan is theirs to write (0019) ──
+console.log('\nA course of one’s own')
+await db.exec(read('../supabase/migrations/0019_personal_course.sql'))
+ok('0019 applies a second time')
+await expectOk('a coach makes a course one of each athlete’s own', TC, `update public.courses set personal = true where id = '${tcourse}';`)
+await as(T2, 'authenticated', () => db.exec(`update public.courses set personal = false where id = '${tcourse}';`)).catch(() => undefined)
+;(await count(`select 1 from public.courses where id = '${tcourse}' and personal`)) === 1 ? ok('a student cannot change that') : bad('personal', 'a student changed what kind of course it is')
+const PLAN = `{"round":1,"startedAt":"2026-12-09T10:00:00.000Z","goals":["hs-free-10"],"focus":["handstand","core"],"perWeek":3}`
+await expectOk('an athlete states their plan', T2, `update public.course_enrollments set plan = '${PLAN}' where course_id = '${tcourse}' and athlete_id = '${T2}';`)
+;(await count(`select 1 from public.course_enrollments where course_id = '${tcourse}' and athlete_id = '${T2}' and plan->>'perWeek' = '3'`)) === 1 ? ok('…and it is kept') : bad('plan', 'the plan was not kept')
+;(await as(TC, 'authenticated', () => db.query(`select 1 from public.course_enrollments where course_id = '${tcourse}' and athlete_id = '${T2}' and plan->'focus' ? 'core'`))).rows.length === 1 ? ok('their coach reads it') : bad('plan', 'the coach cannot read a student’s plan')
+await expectOk('the coach changes something else about the enrolment', TC, `update public.course_enrollments set status = 'paused', plan = null where course_id = '${tcourse}' and athlete_id = '${T2}';`)
+;(await count(`select 1 from public.course_enrollments where course_id = '${tcourse}' and athlete_id = '${T2}' and status = 'paused' and plan->>'round' = '1'`)) === 1 ? ok('…and the plan stays the athlete’s') : bad('plan', 'a coach overwrote a student’s plan')
+await db.exec(`delete from public.course_enrollments where course_id = '${tcourse}' and athlete_id = '${TO}';`)
+await expectOk('a coach adds a student', TC, `insert into public.course_enrollments (course_id, athlete_id, plan) values ('${tcourse}', '${TO}', '${PLAN}');`)
+;(await count(`select 1 from public.course_enrollments where course_id = '${tcourse}' and athlete_id = '${TO}' and plan is null`)) === 1 ? ok('…without a plan written for them') : bad('plan', 'a coach wrote a plan for a student')
+await expectDenied('a plan is a small document, nothing else', T2, `update public.course_enrollments set plan = '[1,2,3]' where course_id = '${tcourse}' and athlete_id = '${T2}';`)
+await expectOk('an athlete starts again', T2, `update public.course_enrollments set plan = jsonb_set(plan, '{round}', '2') where course_id = '${tcourse}' and athlete_id = '${T2}';`)
 
 console.log(`\n${passed} passed, ${failed} failed`)
 await db.close()

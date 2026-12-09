@@ -1,8 +1,8 @@
 import { useMemo, useState } from 'react'
 import { Navigate, useNavigate, useParams } from 'react-router'
-import { ArrowLeft, ArrowRight, Check, ClipboardCheck, Play, RotateCcw } from 'lucide-react'
-import { disciplineById, skillById } from '@/domain/catalog'
-import { courseClock, courseProgress, sessionsOf, useMe } from '@/data/hooks'
+import { ArrowLeft, ArrowRight, Check, ClipboardCheck, Network, Play, RotateCcw } from 'lucide-react'
+import { SKILLS, disciplineById, skillById } from '@/domain/catalog'
+import { courseProgress, courseStanding, planIn, sessionsOf, useMe } from '@/data/hooks'
 import { useStore } from '@/data/store'
 import { courseFor, isStarter } from '@/domain/training'
 import { Bar, Eyebrow, Fold, useWide } from '@/ui/primitives'
@@ -17,8 +17,9 @@ export function CourseView() {
   const me = useMe()
   const start = useStartWorkout()
   const written = useStore((s) => s.courses.find((c) => c.id === courseId))
-  // As this athlete follows it: a first week given to the assessment holds their own starter sessions.
-  const course = useMemo(() => (written ? courseFor(written, me.evidence) : undefined), [written, me.evidence])
+  const plan = useStore((s) => (courseId && s.meId ? planIn(s.enrollments, courseId, s.meId) : undefined))
+  // As this athlete follows it: a first week given to the assessment holds their own starter sessions, and a course of their own holds their own weeks.
+  const course = useMemo(() => (written ? courseFor(written, me.evidence, plan) : undefined), [written, me.evidence, plan])
   const athletes = useStore((s) => s.athletes)
   const enrolled = useStore((s) => s.enrollments.some((e) => e.courseId === courseId && e.athleteId === s.meId))
   const allFeedback = useStore((s) => s.feedback)
@@ -27,7 +28,7 @@ export function CourseView() {
   const assessments = useStore((s) => s.assessments)
   const participants = useStore((s) => s.participants)
 
-  const clock = course ? courseClock(course) : null
+  const clock = course ? courseStanding(course, me.logs, me.athlete.id) : null
   const [week, setWeek] = useState(clock?.weekIndex ?? 0)
   const [logOpen, setLogOpen] = useState<string | null>(null)
   const [skillOpen, setSkillOpen] = useState<string | null>(null)
@@ -41,6 +42,10 @@ export function CourseView() {
   const current = course.weeks[Math.min(week, course.weeks.length - 1)]
   const weekSessions = sessions.filter((s) => s.weekIndex === week)
   const firstOpen = sessions.find((s) => !s.log && s.weekIndex >= clock.weekIndex)
+  /** A course of one's own: no calendar, the athlete's own weeks, and nothing to train until they have them. */
+  const own = !!course.personal
+  const waiting = clock.state === 'waiting'
+  const reached = SKILLS.filter((k) => me.statuses[k.id]?.state === 'mastered').length
   /** The week of the first assessment, holding this athlete's own starter sessions. */
   const starting = weekSessions.some((x) => isStarter(x.session.id))
   const logIds = new Set(sessions.map((s) => s.log?.id).filter(Boolean))
@@ -58,16 +63,38 @@ export function CourseView() {
       <header className="rise pt-3 pb-6">
         <Eyebrow className="mb-2.5 flex items-center gap-2">
           <span className="h-1.5 w-1.5 rounded-full" style={{ background: color }} />
-          {course.format === 'group' ? 'Group course' : course.format === 'individual' ? 'Individual coaching' : 'Online program'} · with {coach?.name ?? 'your coach'}
+          {own ? 'At your own pace' : course.format === 'group' ? 'Group course' : course.format === 'individual' ? 'Individual coaching' : 'Online program'} · with {coach?.name ?? 'your coach'}
         </Eyebrow>
         <h1 className="display text-[40px] lg:text-[52px]">{course.title}</h1>
         <p className="mt-2 max-w-2xl text-[15px] text-ink-2">{course.tagline}</p>
 
-        {enrolled ? (
+        {enrolled && own && waiting ? (
+          // A course of one's own begins in the skill tree: see how far you are, then say what you want.
+          <div className="card mt-5 p-5" data-own-start>
+            <Eyebrow>Start here</Eyebrow>
+            <div className="display mt-1.5 text-[28px]">See how far you are</div>
+            <p className="mt-1.5 text-[14px] leading-relaxed text-ink-2">Go through the skill tree and log what you can do. Your {course.weeks.length} weeks are built from it.</p>
+            <div className="num mt-3 text-[12.5px] text-ink-3" data-own-reached>{reached ? `${reached} ${reached === 1 ? 'skill' : 'skills'} reached so far` : 'Nothing logged yet'}</div>
+            <div className="mt-4 flex flex-wrap gap-2.5">
+              <button className={cx('btn flex-1', reached ? 'btn-outline' : 'btn-primary')} data-own-tree onClick={() => navigate('/tree')}><Network size={15} /> Open the skill tree</button>
+              <button className={cx('btn flex-1', reached ? 'btn-primary' : 'btn-outline')} data-own-ready onClick={() => navigate(`/train/course/${course.id}/start`)}>I know where I stand <ArrowRight size={15} /></button>
+            </div>
+          </div>
+        ) : enrolled && own && clock.state === 'finished' ? (
+          <div className="card mt-5 p-5" data-own-done>
+            <Eyebrow>{course.weeks.length} weeks done</Eyebrow>
+            <div className="display mt-1.5 text-[28px]">See what moved</div>
+            <p className="mt-1.5 text-[14px] leading-relaxed text-ink-2">Go back through the skill tree, then build your next {course.weeks.length} weeks from where you are now.</p>
+            <div className="mt-4 flex flex-wrap gap-2.5">
+              <button className="btn btn-outline flex-1" onClick={() => navigate('/tree')}><Network size={15} /> Open the skill tree</button>
+              <button className="btn btn-primary flex-1" data-own-again onClick={() => navigate(`/train/course/${course.id}/start`)}>Build the next {course.weeks.length} <ArrowRight size={15} /></button>
+            </div>
+          </div>
+        ) : enrolled ? (
           <div className="card mt-5 p-4">
             <div className="flex items-end justify-between">
               <div>
-                <Eyebrow>{clock.state === 'upcoming' ? 'Not started' : clock.state === 'finished' ? 'Course finished' : 'Now'}</Eyebrow>
+                <Eyebrow>{own ? 'At your own pace' : clock.state === 'upcoming' ? 'Not started' : clock.state === 'finished' ? 'Course finished' : 'Now'}</Eyebrow>
                 <div className="display mt-1.5 text-[28px]">
                   {clock.state === 'upcoming' ? `Starts in ${clock.startsIn} ${clock.startsIn === 1 ? 'day' : 'days'}` : `Week ${clock.weekIndex + 1} of ${clock.total}`}
                 </div>
@@ -75,6 +102,7 @@ export function CourseView() {
               <div className="num text-right text-[13px] text-ink-2"><span className="text-[18px] font-medium text-ink">{progress.done}</span> / {progress.total} sessions</div>
             </div>
             <Bar value={progress.ratio} color={color} className="mt-3.5" height={4} />
+            {own && plan && <p className="mt-3 text-[12.5px] leading-snug text-ink-3" data-own-plan>Toward {plan.goals.filter((g) => skillById[g]).map((g) => skillById[g].name).join(', ')} · focus: {plan.focus.map((d) => disciplineById[d].name.toLowerCase()).join(' and ')}</p>}
           </div>
         ) : (
           <div className="card mt-5 p-5">
@@ -86,13 +114,13 @@ export function CourseView() {
       </header>
 
       <div className="lg:grid lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:items-start lg:gap-12">
-        <div>
+        <div className={cx(own && waiting && 'hidden')}>
           {/* Week selector */}
           <div className="no-scrollbar -mx-5 flex gap-2 overflow-x-auto px-5 lg:mx-0 lg:flex-wrap lg:px-0">
             {course.weeks.map((w, i) => {
               const done = sessions.filter((s) => s.weekIndex === i && s.log).length
               const total = sessions.filter((s) => s.weekIndex === i).length
-              const isNow = clock.state === 'active' && i === clock.weekIndex
+              const isNow = clock.state === 'active' && i === clock.weekIndex && (!own || enrolled)
               return (
                 <button
                   key={w.id}
@@ -144,13 +172,13 @@ export function CourseView() {
             {weekSessions.length === 0 && !(current.kind && current.kind !== 'training') && <p className="rounded-card border border-dashed border-line-strong p-5 text-[13.5px] text-ink-3">No sessions planned for this week yet.</p>}
             {weekSessions.map((s) => {
               const diff = dayDiff(s.date)
-              const state = s.log ? 'done' : diff === 0 ? 'today' : diff < 0 ? 'missed' : 'upcoming'
               const isNext = firstOpen?.session.id === s.session.id
+              const state = s.log ? 'done' : own ? (isNext ? 'today' : 'upcoming') : diff === 0 ? 'today' : diff < 0 ? 'missed' : 'upcoming'
               return (
                 <div key={s.session.id} className={cx('card p-4', isNext && enrolled && 'border-line-strong')}>
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
-                      <div className="text-[12px] text-ink-3">{DAYS[s.session.day]} · {shortDate(s.date)}</div>
+                      {!own && <div className="text-[12px] text-ink-3">{DAYS[s.session.day]} · {shortDate(s.date)}</div>}
                       <div className="mt-0.5 truncate text-[17px] font-medium">{s.session.title}</div>
                     </div>
                     <span
@@ -160,7 +188,7 @@ export function CourseView() {
                       )}
                     >
                       {state === 'done' && <Check size={11} strokeWidth={3} />}
-                      {state === 'done' ? 'Done' : state === 'today' ? 'Today' : state === 'missed' ? 'Not done' : relativeDay(s.date)}
+                      {state === 'done' ? 'Done' : own ? (state === 'today' ? 'Next' : 'Later') : state === 'today' ? 'Today' : state === 'missed' ? 'Not done' : relativeDay(s.date)}
                     </span>
                   </div>
                   <div className="mt-2"><BlockList blocks={s.session.blocks} /></div>

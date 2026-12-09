@@ -431,7 +431,9 @@ export function buildWorld(now: Date, demoMe: boolean): World {
   const handstand = courseFromTemplate('handstand-foundations', 'elena', mondayOffset(-2), { status: 'active' })
   // In the demo the signed-in athlete coaches this course; otherwise it is simply one to discover.
   const fundamentals = courseFromTemplate('calisthenics-fundamentals', demoMe ? ME : 'elena', mondayOffset(-1), { status: 'active' })
-  const courses = [handstand, fundamentals]
+  // A course of one's own, to be joined: nobody is in it, so nothing is simulated for it.
+  const alumni = courseFromTemplate('alumni', 'elena', mondayOffset(0), { status: 'active' })
+  const courses = [handstand, fundamentals, alumni]
 
   const enrol = (course: Course, ids: string[]): Enrollment[] =>
     ids.map((athleteId) => ({ id: uid(), courseId: course.id, athleteId, joinedAt: `${course.startDate}T08:00:00.000Z`, status: 'active' }))

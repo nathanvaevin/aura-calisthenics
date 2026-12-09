@@ -52,7 +52,8 @@ export const TABLES: TableDef[] = [
   },
   { name: 'athlete_goals', key: ['athlete_id', 'skill_id'], cols: ['athlete_id', 'skill_id'] },
   { name: 'follows', key: ['follower_id', 'followee_id'], cols: ['follower_id', 'followee_id'] },
-  { name: 'courses', key: ['id'], cols: ['id', 'coach_id', 'title', 'tagline', 'description', 'focus', 'format', 'status', 'start_date', 'link_open'] },
+  // 0019: a course of one's own (`personal`), and what each athlete stated when their weeks of it were built (`plan`, below)
+  { name: 'courses', key: ['id'], cols: ['id', 'coach_id', 'title', 'tagline', 'description', 'focus', 'format', 'status', 'start_date', 'link_open', 'personal'] },
   { name: 'course_milestones', key: ['course_id', 'skill_id'], cols: ['course_id', 'skill_id'] },
   { name: 'course_weeks', key: ['id'], cols: ['id', 'course_id', 'position', 'title', 'objective', 'kind', 'focus'] },
   { name: 'course_sessions', key: ['id'], cols: ['id', 'week_id', 'day', 'title'] },
@@ -61,7 +62,7 @@ export const TABLES: TableDef[] = [
     cols: ['id', 'session_id', 'position', 'kind', 'exercise_id', 'progression_id', 'level', 'min_level', 'max_level', 'sets', 'target', 'rest', 'note', 'is_primary', 'title', 'metric'],
   },
   // Keyed by the pair, not the id: the server creates enrolments too (joining, finalising).
-  { name: 'course_enrollments', key: ['course_id', 'athlete_id'], cols: ['course_id', 'athlete_id', 'status'], extra: ['joined_at'] },
+  { name: 'course_enrollments', key: ['course_id', 'athlete_id'], cols: ['course_id', 'athlete_id', 'status', 'plan'], extra: ['joined_at'] },
   {
     name: 'workout_logs', key: ['id'],
     cols: ['id', 'athlete_id', 'title', 'source_type', 'course_id', 'session_id', 'source_ref', 'started_at', 'finished_at', 'rpe', 'note'],

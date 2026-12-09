@@ -11,6 +11,7 @@ import { exerciseById, inOwnUnit, skillById, stepAt } from '@/domain/catalog'
 import { bestEvidence } from '@/domain/scoring/mastery'
 import { adaptTarget, skillStatuses } from '@/domain/scoring/skills'
 import { startOfWeek } from '@/domain/scoring/aura'
+import { canPlan, planOf } from '@/domain/training'
 import { courseFromTemplate, uid } from './courseTemplates'
 import { DEFAULT_PERSONAL, MIN_INTENSITY, personalOf, type Personal, type Step } from '@/theme/personal'
 import { cleanWorn } from '@/theme/wear'
@@ -217,6 +218,8 @@ interface State {
 
   joinCourse: (courseId: string) => void
   leaveCourse: (courseId: string) => void
+  /** In a course of one's own: the athlete's weeks are built from the goals they have and the areas they chose. Again after finishing: new weeks. */
+  startPlan: (courseId: string, focus: DisciplineId[]) => void
 
   createCourse: (templateId: string | null) => string
   mutateCourse: (courseId: string, fn: (draft: Course) => void) => void
@@ -661,6 +664,13 @@ export const useStore = create<State>()(
 
       leaveCourse: (courseId) =>
         set((s) => ({ enrollments: s.enrollments.filter((e) => !(e.courseId === courseId && e.athleteId === s.meId)) })),
+
+      startPlan: (courseId, focus) =>
+        set((s) => {
+          const me = s.meId ? s.athletes[s.meId] : undefined
+          if (!me || !s.courses.find((c) => c.id === courseId)?.personal || !canPlan(me.goals, focus)) return s
+          return { enrollments: s.enrollments.map((e) => (e.courseId === courseId && e.athleteId === me.id ? { ...e, plan: planOf({ goals: me.goals, focus, weeklyTarget: me.weeklyTarget }, e.plan) } : e)) }
+        }),
 
       createCourse: (templateId) => {
         const s = get()

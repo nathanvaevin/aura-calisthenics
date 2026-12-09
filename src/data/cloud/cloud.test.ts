@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { AssessmentParticipant, AssessmentSession, Athlete, Evidence } from '@/domain/types'
 import { PROTOCOL } from '@/domain/assessment'
+import { courseFor, planOf } from '@/domain/training'
 import { COURSE_TEMPLATES, courseFromTemplate, uid as newId } from '../courseTemplates'
 import { ME, buildWorld } from '../seed'
 import { RemoteError, createEngine, type Host, type Remote, type Scope, type Shadow } from './engine'
@@ -407,6 +408,53 @@ describe('sync', () => {
 })
 
 // ── A test day ───────────────────────────────────────────────────────────
+
+describe('a course of one’s own between accounts', () => {
+  it('carries the course, the athlete’s plan to their coach, and a session that was never written', async () => {
+    const server = new Server()
+    for (const a of [athlete(COACH, 'Coach'), athlete(ANA, 'Ana')]) signUp(server, a)
+    const start = blank()
+    start.athletes = { [COACH]: athlete(COACH, 'Coach', { roles: ['athlete', 'coach'] }) }
+    start.courses = [courseFromTemplate('alumni', COACH, '2026-12-07', { status: 'active' })]
+    const coach = device(server, COACH, start)
+    await coach.sync()
+    const id = start.courses[0].id
+    expect(server.rows.courses.get(id)?.personal).toBe(true)
+    expect(server.rows.course_weeks.size).toBe(10)
+    expect(server.rows.course_sessions.size).toBe(0)
+
+    // The athlete joins, then says what they want: the plan is theirs to write.
+    const ana = device(server, ANA)
+    await ana.sync()
+    expect(ana.state.courses[0].personal).toBe(true)
+    ana.edit((s) => { s.enrollments = [{ id: newId(), courseId: id, athleteId: ANA, joinedAt: '2026-12-08T09:00:00.000Z', status: 'active' }] })
+    await ana.sync()
+    await coach.sync()
+    expect(coach.state.enrollments.map((e) => [e.athleteId, e.plan])).toEqual([[ANA, undefined]])
+    const plan = planOf({ goals: ['hs-free-10', 'pull-first'], focus: ['handstand', 'core'], weeklyTarget: 3 }, undefined, new Date('2026-12-09T10:00:00.000Z'))
+    ana.edit((s) => { s.enrollments = s.enrollments.map((e) => ({ ...e, plan })) })
+    await ana.sync()
+    expect(server.rows.course_enrollments.get(`${id}|${ANA}`)?.plan).toEqual(plan)
+    await coach.sync()
+    expect(coach.state.enrollments[0].plan).toEqual(plan)
+
+    // A session of their own is in no table: its log still arrives, and still names its course and session.
+    const theirs = courseFor(ana.state.courses[0], [], plan)
+    const session = theirs.weeks[0].sessions[0]
+    ana.edit((s) => { s.logs = [{ id: newId(), athleteId: ANA, title: session.title, source: { type: 'course', courseId: id, sessionId: session.id }, startedAt: '2026-12-09T17:00:00.000Z', finishedAt: '2026-12-09T17:40:00.000Z', entries: [] }] })
+    await ana.sync()
+    const other = device(server, ANA)
+    await other.sync()
+    expect(other.state.logs.map((l) => l.source)).toEqual([{ type: 'course', courseId: id, sessionId: session.id }])
+    expect(other.state.enrollments[0].plan).toEqual(plan)
+    // The coach changing something else about the course leaves the plan as it is.
+    coach.edit((s) => { s.courses = [{ ...s.courses[0], title: 'Alumni' }] })
+    await coach.sync()
+    await ana.sync()
+    expect(ana.state.courses[0].title).toBe('Alumni')
+    expect(ana.state.enrollments[0].plan).toEqual(plan)
+  })
+})
 
 describe('a group assessment between accounts', () => {
   const setUp = async () => {

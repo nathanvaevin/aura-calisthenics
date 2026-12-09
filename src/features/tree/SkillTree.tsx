@@ -297,6 +297,8 @@ export function SkillTree() {
   const [ratingOpen, setRatingOpen] = useState(false)
   const admin = useIsAdmin()
   const navigate = useNavigate()
+  /** A course of their own that waits for them to have been through this tree. */
+  const ownCourse = useStore((s) => s.courses.find((c) => c.personal && c.status !== 'archived' && s.enrollments.some((e) => e.courseId === c.id && e.athleteId === s.meId && !e.plan)))
 
   // A skill mastered since the tree was last open plays its level-up here, once.
   const waiting = useStore((s) => (s.ascents ?? []).find((id) => skillById[id]))
@@ -336,6 +338,13 @@ export function SkillTree() {
   return (
     <div>
       <PageHeader eyebrow={`${total} of ${SKILLS.length} skills mastered`} title="Skill Tree" />
+      {/* A course of one's own begins here: once they have seen how far they are, the way on to their weeks. */}
+      {ownCourse && (
+        <button onClick={() => navigate(`/train/course/${ownCourse.id}/start`)} data-own-ready className="card pressable mb-3 flex w-full items-center justify-between gap-3 p-4 text-left">
+          <span className="min-w-0"><Eyebrow>{ownCourse.title}</Eyebrow><span className="mt-1 block text-[14px]">Log what you can do. Then build your {ownCourse.weeks.length} weeks</span></span>
+          <span className={cx('btn btn-sm shrink-0', total ? 'btn-primary' : 'btn-outline')}>I know where I stand</span>
+        </button>
+      )}
       {/* The tree as a world: a prototype only the owner is shown, until he has judged it. */}
       {admin && (
         <button onClick={() => navigate(`/world?d=${discipline}`)} data-open-world className="card pressable mb-3 flex w-full items-center justify-between gap-3 p-4 text-left">

@@ -1,6 +1,6 @@
-import type { BlockKind, Course, CourseSession, DisciplineId, Evidence, Workout, WorkoutBlock } from './types'
-import { exerciseById, skillById, stepAt } from './catalog'
-import { makeBlock, pathTo, trainingFor, workingLevel, type SkillStatuses } from './scoring/skills'
+import type { BlockKind, Course, CoursePlan, CourseSession, CourseWeek, DisciplineId, Evidence, Workout, WorkoutBlock } from './types'
+import { disciplineById, exerciseById, skillById, stepAt } from './catalog'
+import { makeBlock, pathTo, skillStatuses, trainingFor, workingLevel, type SkillStatuses } from './scoring/skills'
 
 type PlanItem =
   | { kind: BlockKind; progressionId: string; sets?: number }
@@ -231,9 +231,12 @@ export function starterSessions(weekId: string, evidence: Evidence[]): CourseSes
 /**
  * A course as one athlete follows it: where a week is given to the first
  * assessment and the coach wrote no sessions into it, it holds that athlete's
- * starter sessions. Every other week is the course's own, untouched.
+ * starter sessions. Every other week is the course's own, untouched. A course
+ * of one's own holds that athlete's own weeks once they have a plan, and
+ * nothing to train before.
  */
-export function courseFor(course: Course, evidence: Evidence[]): Course {
+export function courseFor(course: Course, evidence: Evidence[], plan?: CoursePlan): Course {
+  if (course.personal) return plan ? { ...course, weeks: personalWeeks(course.weeks, plan, evidence) } : course
   if (!course.weeks.some((w) => w.kind === 'baseline' && w.sessions.length === 0)) return course
   return { ...course, weeks: course.weeks.map((w) => (w.kind === 'baseline' && w.sessions.length === 0 ? { ...w, sessions: starterSessions(w.id, evidence) } : w)) }
 }
@@ -293,6 +296,82 @@ export function buildGoalWorkout(goalId: string, evidence: Evidence[], statuses:
     minutes: Math.max(15, blocks.length * 6),
     blocks: withHandstandWarmup(blocks, `goal-${goalId}-warmup`).slice(0, 7),
   }
+}
+
+// ── A course of one's own ────────────────────────────────────────────────
+//
+// A course a coach offers to people who train by themselves (alumni of a
+// class, say): no calendar and no written sessions. An athlete first sees
+// how far they are in the skill tree, then states their goals and what to
+// focus on next, and is given ten weeks of their own. Like the first week of
+// a course, those weeks are worked out when the course is shown and never
+// written into it: every ladder stands at the level the athlete's results
+// have reached that day, so the weeks rise with them.
+//
+// The shape of a week is a proposal for the coach to correct: a session
+// toward a goal, a session on an area of focus, and the whole body, with
+// the goals and the areas taking turns week by week.
+
+export const PERSONAL_WEEKS = 10
+/** Areas to focus on at a time: enough to choose, few enough to mean it. */
+export const MAX_FOCUS = 2
+const PER_WEEK = { min: 2, max: 4 }
+const OWN_DAYS = [0, 2, 4, 5]
+/** The ready-made session that trains each area. */
+const FOCUS_SESSION: Record<DisciplineId, string> = { handstand: 'handstand-practice', pull: 'pull-strength', push: 'push-strength', core: 'core-line', legs: 'legs-hips', mobility: 'mobility-reset' }
+type Slot = 'goal' | 'focus' | 'whole' | 'goal-2'
+const SLOTS: Record<number, Slot[]> = { 2: ['goal', 'focus'], 3: ['goal', 'focus', 'whole'], 4: ['goal', 'focus', 'whole', 'goal-2'] }
+
+/** The id of a session of one's own: its week, which start it belongs to, and its place in the week. Stable, so a logged session finds it again. */
+export const ownId = (weekId: string, round: number, i: number) => `${weekId}~own-${round}-${i}`
+export const isOwn = (sessionId: string) => sessionId.includes('~own-')
+
+/** The plan an athlete starts with: what they stated, as it is now. Starting again counts one further. */
+export function planOf(stated: { goals: string[]; focus: DisciplineId[]; weeklyTarget: number }, before?: CoursePlan, now = new Date()): CoursePlan {
+  return {
+    round: (before?.round ?? 0) + 1,
+    startedAt: now.toISOString(),
+    goals: stated.goals.filter((g) => skillById[g]).slice(0, 3),
+    focus: stated.focus.filter((d) => disciplineById[d]).slice(0, MAX_FOCUS),
+    perWeek: Math.max(PER_WEEK.min, Math.min(PER_WEEK.max, Math.round(stated.weeklyTarget) || 3)),
+  }
+}
+
+/** A plan that can be built from: at least one goal and one area. */
+export const canPlan = (goals: string[], focus: DisciplineId[]) => goals.some((g) => skillById[g]) && focus.length > 0
+
+/** One athlete's own weeks of a course: its weeks as written (their names, their order), each holding that athlete's sessions. */
+export function personalWeeks(weeks: CourseWeek[], plan: CoursePlan, evidence: Evidence[]): CourseWeek[] {
+  const statuses = skillStatuses(evidence)
+  const goals = plan.goals.filter((g) => skillById[g])
+  const focus = plan.focus.filter((d) => disciplineById[d])
+  const slots = SLOTS[Math.max(PER_WEEK.min, Math.min(PER_WEEK.max, plan.perWeek))]
+  const areaOf = (n: number): DisciplineId => focus[n % focus.length] ?? (goals.length ? skillById[goals[n % goals.length]].discipline : 'core')
+  const area = (d: DisciplineId) => { const w = buildWorkout(templateById[FOCUS_SESSION[d]], evidence); return { title: `${disciplineById[d].name} focus`, blocks: w.blocks } }
+  return weeks.map((w, n) => {
+    const here = areaOf(n)
+    const goalAt = (k: number) => (goals.length ? goals[(n + k) % goals.length] : undefined)
+    const toward = (goalId: string | undefined) => {
+      const built = goalId ? buildGoalWorkout(goalId, evidence, statuses) : null
+      // A goal already reached has nothing between the athlete and it: its area is trained instead.
+      return built ? { title: built.title, blocks: built.blocks } : area(goalId ? skillById[goalId].discipline : here)
+    }
+    const own: CourseSession[] = slots.map((slot, i) => {
+      const id = ownId(w.id, plan.round, i)
+      const made = slot === 'goal' ? toward(goalAt(0)) : slot === 'goal-2' ? toward(goalAt(1)) : slot === 'focus' ? area(here) : { title: 'Whole body', blocks: buildWorkout(STARTER_TEMPLATES[n % STARTER_TEMPLATES.length], evidence).blocks }
+      return {
+        id, day: OWN_DAYS[i] ?? i, title: made.title,
+        blocks: made.blocks.map((b, j) => ({ ...b, id: `${id}-${j}-${b.exerciseId}`, ...(b.level ? { minLevel: Math.max(1, b.level - STARTER_SPAN), maxLevel: b.level + STARTER_SPAN } : {}) })),
+      }
+    })
+    const goal = goalAt(0)
+    const last = n === weeks.length - 1
+    return {
+      ...w, focus: here,
+      objective: w.objective || `${goal ? `Toward ${skillById[goal].name}, with` : 'With'} ${disciplineById[here].name.toLowerCase()} as your focus.${last ? ' Your last week: afterwards, see in the skill tree what moved.' : ''}`,
+      sessions: [...w.sessions, ...own],
+    }
+  })
 }
 
 /** Rough session length from sets, targets and rest. */

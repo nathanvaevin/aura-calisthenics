@@ -1,5 +1,5 @@
 import type {
-  AssessmentParticipant, AssessmentResult, AssessmentSession, Athlete, Audience, Course, CourseSession, CourseWeek, DisciplineId, Enrollment, Evidence,
+  AssessmentParticipant, AssessmentResult, AssessmentSession, Athlete, Audience, Course, CoursePlan, CourseSession, CourseWeek, DisciplineId, Enrollment, Evidence,
   Feedback, LogEntry, TrainingEnvironment, WorkoutBlock, WorkoutLog, WorkoutSource,
 } from '@/domain/types'
 import { demonstrated, resultsToEvidence, testById } from '@/domain/assessment'
@@ -39,6 +39,15 @@ const text = (v: string | undefined) => orNull(v?.slice(0, 40))
 
 /** Universes whose form and finish are not columns yet: the choice stays on the device until a database step adds them. None now (winter's came with 0018). */
 const DEVICE_ONLY: readonly UniverseId[] = []
+
+/** An athlete's plan in a course of their own, as the server keeps it: only what has the shape of one. */
+export function planFrom(v: unknown): CoursePlan | undefined {
+  if (!v || typeof v !== 'object') return undefined
+  const p = v as Record<string, unknown>
+  const strings = (x: unknown) => (Array.isArray(x) ? x.filter((i): i is string => typeof i === 'string') : [])
+  if (typeof p.round !== 'number' || typeof p.startedAt !== 'string') return undefined
+  return { round: p.round, startedAt: p.startedAt, goals: strings(p.goals), focus: strings(p.focus) as CoursePlan['focus'], perWeek: typeof p.perWeek === 'number' ? p.perWeek : 3 }
+}
 
 /** An athlete's personal style as flat columns: each is compared and merged on its own. */
 function styleRow(p: Personal): Row {
@@ -110,7 +119,7 @@ export function project(s: Synced, uid: string): RowSet {
   const sessions = new Set<string>()
   for (const c of s.courses) {
     if (!isUuid(c.id) || !isUuid(c.coachId)) continue
-    put(set, 'courses', { id: c.id, coach_id: c.coachId, title: c.title, tagline: c.tagline, description: c.description, focus: c.focus, format: c.format, status: c.status, start_date: c.startDate, link_open: !c.linkClosed })
+    put(set, 'courses', { id: c.id, coach_id: c.coachId, title: c.title, tagline: c.tagline, description: c.description, focus: c.focus, format: c.format, status: c.status, start_date: c.startDate, link_open: !c.linkClosed, personal: !!c.personal })
     for (const skill_id of c.milestones) put(set, 'course_milestones', { course_id: c.id, skill_id })
     c.weeks.forEach((w, wi) => {
       put(set, 'course_weeks', { id: w.id, course_id: c.id, position: wi, title: w.title, objective: w.objective, kind: w.kind ?? 'training', focus: orNull(w.focus) })
@@ -131,7 +140,7 @@ export function project(s: Synced, uid: string): RowSet {
 
   for (const e of s.enrollments) {
     if (!set.courses.has(e.courseId) || !isUuid(e.athleteId)) continue
-    put(set, 'course_enrollments', { course_id: e.courseId, athlete_id: e.athleteId, status: e.status, joined_at: e.joinedAt, id: e.id })
+    put(set, 'course_enrollments', { course_id: e.courseId, athlete_id: e.athleteId, status: e.status, plan: e.plan ?? null, joined_at: e.joinedAt, id: e.id })
   }
 
   for (const l of s.logs) {
@@ -328,10 +337,11 @@ export function build(set: RowSet, uid: string, prev: Synced): Synced {
         sessions: ordered(built, (x) => x.id, wasWeek.get(wid)?.sessions.map((x) => x.id)),
       }
     })
-    const { linkClosed: _closed, ...wasRest } = was ?? ({} as Partial<Course>)
+    const { linkClosed: _closed, personal: _personal, ...wasRest } = was ?? ({} as Partial<Course>)
     const next: Course = {
       ...(wasRest as Course),
       ...(r.link_open === false ? { linkClosed: true } : {}),
+      ...(r.personal === true ? { personal: true } : {}),
       id, coachId: String(r.coach_id), title: String(r.title ?? ''), tagline: String(r.tagline ?? ''), description: String(r.description ?? ''),
       focus: r.focus as Course['focus'], format: r.format as Course['format'], status: r.status as Course['status'], startDate: String(r.start_date),
       milestones: ordered((milestonesOf.get(id) ?? []).map((m) => String(m.skill_id)).sort(), (m) => m, was?.milestones), weeks,
@@ -348,6 +358,7 @@ export function build(set: RowSet, uid: string, prev: Synced): Synced {
     enrollments.push(keep(was, {
       id: String(r.id ?? was?.id ?? key), courseId: String(r.course_id), athleteId: String(r.athlete_id),
       joinedAt: instant(r.joined_at) ?? was?.joinedAt ?? now, status: r.status as Enrollment['status'],
+      ...(planFrom(r.plan) ? { plan: planFrom(r.plan) } : {}),
     }))
   }
 

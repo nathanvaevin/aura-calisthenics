@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import type { Course, CourseSession, WorkoutLog } from '@/domain/types'
+import type { Course, CourseSession, Enrollment, WorkoutLog } from '@/domain/types'
 import { allRatings, personalRecords } from '@/domain/scoring/mastery'
 import { computeAura, dedication } from '@/domain/scoring/aura'
 import { skillStatuses } from '@/domain/scoring/skills'
@@ -84,6 +84,25 @@ export function courseClock(course: Course, now = new Date()) {
   return { state: 'active' as const, weekIndex, total, startsIn: 0 }
 }
 
+/**
+ * Where one athlete is in a course. A written course goes by the calendar, the same for everyone. A course of one's
+ * own goes by what that athlete has done: it waits until they have their weeks, the week they are in is the first
+ * with a session still to do, and it is finished when none is left. Give it the course as the athlete follows it
+ * (`courseFor`).
+ */
+export function courseStanding(course: Course, logs: WorkoutLog[], athleteId: string, now = new Date()) {
+  if (!course.personal) return courseClock(course, now)
+  const total = course.weeks.length
+  const all = sessionsOf(course, logs, athleteId)
+  if (all.length === 0) return { state: 'waiting' as const, weekIndex: 0, total, startsIn: 0 }
+  const open = all.find((s) => !s.log)
+  if (!open) return { state: 'finished' as const, weekIndex: total - 1, total, startsIn: 0 }
+  return { state: 'active' as const, weekIndex: open.weekIndex, total, startsIn: 0 }
+}
+
+/** An athlete's plan in a course of their own, if they have one. */
+export const planIn = (enrollments: Enrollment[], courseId: string, athleteId: string) => enrollments.find((e) => e.courseId === courseId && e.athleteId === athleteId)?.plan
+
 export const logForSession = (logs: WorkoutLog[], athleteId: string, sessionId: string) =>
   logs.find((l) => l.athleteId === athleteId && l.finishedAt && l.source.type === 'course' && l.source.sessionId === sessionId)
 
@@ -104,7 +123,8 @@ export function sessionsOf(course: Course, logs: WorkoutLog[], athleteId: string
         course,
         weekIndex,
         session,
-        date: sessionDate(course, weekIndex, session.day),
+        // A course of one's own has no calendar: nothing in it is ever late, and what comes next is for today.
+        date: course.personal ? new Date() : sessionDate(course, weekIndex, session.day),
         log: logForSession(logs, athleteId, session.id),
       })),
   )
@@ -112,6 +132,7 @@ export function sessionsOf(course: Course, logs: WorkoutLog[], athleteId: string
 
 /** The session an athlete should do next: the earliest unfinished one from this week on. */
 export function nextSession(course: Course, logs: WorkoutLog[], athleteId: string, now = new Date()): SessionRef | null {
+  if (course.personal) return sessionsOf(course, logs, athleteId).find((s) => !s.log) ?? null
   const clock = courseClock(course, now)
   if (clock.state === 'finished') return null
   const open = sessionsOf(course, logs, athleteId).filter((s) => !s.log && s.weekIndex >= clock.weekIndex)

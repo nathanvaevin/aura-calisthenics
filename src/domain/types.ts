@@ -268,11 +268,32 @@ export interface Course {
   status: 'draft' | 'active' | 'archived'
   /** The coach closed the course's invite link: nobody new joins by it until it is opened again. Unset is open. */
   linkClosed?: boolean
-  /** ISO date of the Monday of week 1. */
+  /** ISO date of the Monday of week 1. Not used by a course of one's own, which has no calendar. */
   startDate: string
+  /**
+   * A course of one's own: each athlete follows it at their own pace, and its sessions are worked out for each of
+   * them from their results, their goals and what they chose to focus on (`personalWeeks` in training.ts). Its weeks
+   * are written empty; what an athlete trains is never written into the course.
+   */
+  personal?: boolean
   /** Skills this course works toward. */
   milestones: string[]
   weeks: CourseWeek[]
+}
+
+/**
+ * What an athlete stated when their own weeks of a course were built: the goals and the areas to focus on, as they
+ * were then, so the weeks stay the same weeks while they are followed. `round` counts the times they have started:
+ * finishing and going again gives new weeks, and what was done before stays done.
+ */
+export interface CoursePlan {
+  round: number
+  startedAt: string
+  /** Skill ids. */
+  goals: string[]
+  focus: DisciplineId[]
+  /** Sessions a week. */
+  perWeek: number
 }
 
 export interface Enrollment {
@@ -281,6 +302,8 @@ export interface Enrollment {
   athleteId: string
   joinedAt: string
   status: 'active' | 'paused' | 'completed'
+  /** In a course of one's own: the athlete's plan, once they have said where they stand and what they want. */
+  plan?: CoursePlan
 }
 
 export interface Feedback {

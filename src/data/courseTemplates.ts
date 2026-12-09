@@ -1,6 +1,6 @@
 import type { BlockKind, Course, CourseSession, CourseWeek, DisciplineId, WeekKind, WorkoutBlock } from '@/domain/types'
 import { exerciseById, levelOf, placementsOf } from '@/domain/catalog'
-import { withHandstandWarmup } from '@/domain/training'
+import { PERSONAL_WEEKS, withHandstandWarmup } from '@/domain/training'
 
 export const uid = () =>
   typeof crypto !== 'undefined' && 'randomUUID' in crypto
@@ -412,7 +412,13 @@ export interface CourseTemplate {
   focus: Course['focus']
   milestones: string[]
   build: () => CourseWeek[]
+  /** A course of one's own: self-paced, each athlete's weeks worked out for them. */
+  personal?: boolean
+  format?: Course['format']
 }
+
+/** The weeks of a course of one's own: named and empty. What each athlete trains in them is worked out for them, never written here. */
+const ownWeeks = (): CourseWeek[] => Array.from({ length: PERSONAL_WEEKS }, (_, i) => week(`Week ${i + 1}`, '', []))
 
 export const COURSE_TEMPLATES: CourseTemplate[] = [
   {
@@ -444,6 +450,18 @@ export const COURSE_TEMPLATES: CourseTemplate[] = [
     focus: 'full',
     milestones: ['push-10', 'pull-first', 'core-hollow-30', 'legs-squat-20', 'pull-row-10'],
     build: calisthenicsFundamentals,
+  },
+  {
+    id: 'alumni',
+    title: 'Aurathletics Alumni',
+    tagline: 'Your own ten weeks, at your own pace.',
+    description:
+      'For everyone who has trained with us before. First see how far you are in the skill tree. Then say what you want to be able to do and what to focus on next, and you get ten weeks built for you, at your level. No calendar: you train when you can, and the next session is always waiting.',
+    focus: 'full',
+    milestones: [],
+    build: ownWeeks,
+    personal: true,
+    format: 'online',
   },
 ]
 
@@ -477,9 +495,10 @@ export function courseFromTemplate(
     tagline: t?.tagline ?? '',
     description: t?.description ?? '',
     focus: t?.focus ?? 'full',
-    format: 'group',
+    format: t?.format ?? 'group',
     status: 'draft',
     startDate,
+    ...(t?.personal ? { personal: true } : {}),
     milestones: t?.milestones ?? [],
     weeks: t ? t.build() : [blankWeek(1), blankWeek(2), blankWeek(3), blankWeek(4)],
     ...over,

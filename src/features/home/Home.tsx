@@ -6,7 +6,7 @@ import { DISCIPLINE_IDS, disciplineById, exerciseById, formatValue } from '@/dom
 import { auraTimeline } from '@/domain/scoring/aura'
 import { goalView, nextSteps, recentUnlocks } from '@/domain/insights'
 import { courseFor, WORKOUT_TEMPLATES, buildGoalWorkout, buildWorkout } from '@/domain/training'
-import { nextSession, useIsCoach, useMe } from '@/data/hooks'
+import { nextSession, planIn, useIsCoach, useMe } from '@/data/hooks'
 import { useStore } from '@/data/store'
 import { AuraDot, AuraField } from '@/ui/AuraField'
 import { CountUp } from '@/ui/CountUp'
@@ -52,12 +52,14 @@ export function Home() {
         .filter((e) => e.athleteId === me.athlete.id)
         .map((e) => courses.find((c) => c.id === e.courseId))
         .filter((c) => c !== undefined)
-        .map((c) => nextSession(courseFor(c, me.evidence), me.logs, me.athlete.id))
+        .map((c) => nextSession(courseFor(c, me.evidence, planIn(enrollments, c.id, me.athlete.id)), me.logs, me.athlete.id))
         .filter((s) => s !== null)
         .sort((a, b) => a.date.getTime() - b.date.getTime()),
     [enrollments, courses, me.logs, me.athlete.id, me.evidence],
   )
   const next = upcoming[0]
+  /** A course of their own that still waits for them to say where they stand and what they want. */
+  const toStart = courses.find((c) => c.personal && c.status !== 'archived' && enrollments.some((e) => e.courseId === c.id && e.athleteId === me.athlete.id && !e.plan))
   const fallback = WORKOUT_TEMPLATES.find((t) => t.focus === (me.aura.peak?.discipline ?? 'full')) ?? WORKOUT_TEMPLATES[6]
   const cls = me.aura.cls
   const wide = useWide()
@@ -142,6 +144,14 @@ export function Home() {
           )}
           <div className="rise rise-3 empty:hidden"><AssessPrompt /></div>
 
+          {/* A course of one's own, not begun: it starts in the skill tree. */}
+          {toStart && (
+            <button onClick={() => navigate(`/train/course/${toStart.id}`)} data-own-waiting className="rise rise-3 card pressable flex w-full items-center justify-between gap-3 p-4 text-left">
+              <span className="min-w-0"><Eyebrow>{toStart.title}</Eyebrow><span className="mt-1 block text-[14.5px]">See how far you are, then get your {toStart.weeks.length} weeks</span></span>
+              <ArrowRight size={16} className="shrink-0 text-ink-3" />
+            </button>
+          )}
+
           {/* ── Next session ── */}
           <section className="rise rise-3">
             <SectionTitle action={<TextLink onClick={() => navigate('/train')}>All training</TextLink>}>Up next</SectionTitle>
@@ -149,7 +159,7 @@ export function Home() {
               <div className="card relative overflow-hidden p-5">
                 <div className="pointer-events-none absolute -top-16 -right-10 h-44 w-44 rounded-full opacity-25 blur-3xl" style={{ background: dvar(next.course.focus === 'full' ? 'push' : next.course.focus) }} />
                 <Eyebrow>
-                  {dayDiff(next.date) < 0 ? `Catch up · ${shortDate(next.date)}` : relativeDay(next.date)} · {next.course.title} · Week {next.weekIndex + 1} of {next.course.weeks.length}
+                  {next.course.personal ? 'Next up' : dayDiff(next.date) < 0 ? `Catch up · ${shortDate(next.date)}` : relativeDay(next.date)} · {next.course.title} · Week {next.weekIndex + 1} of {next.course.weeks.length}
                 </Eyebrow>
                 <div className="display mt-2.5 text-[32px]">{next.session.title}</div>
                 <p className="mt-1.5 text-[13.5px] text-ink-2">{next.course.weeks[next.weekIndex].objective}</p>

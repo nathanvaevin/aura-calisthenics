@@ -3,13 +3,13 @@ import { Navigate, useNavigate, useSearchParams } from 'react-router'
 import { ArrowRight, BadgeCheck, Plus, QrCode as QrIcon, UserPlus } from 'lucide-react'
 import type { DisciplineId } from '@/domain/types'
 import { STATIONS, estimateMinutes, overallProgress } from '@/domain/assessment'
-import type { Course, Evidence, WorkoutLog } from '@/domain/types'
+import type { Course, CoursePlan, Evidence, WorkoutLog } from '@/domain/types'
 import { courseFor } from '@/domain/training'
 import { growthOf } from '@/domain/progress'
 import { DISCIPLINE_IDS, disciplineById, exerciseById, formatValue, skillById } from '@/domain/catalog'
 import { auraFor } from '@/domain/scoring/aura'
 import { COURSE_TEMPLATES } from '@/data/courseTemplates'
-import { courseClock, sessionsOf, useAthleteModel, useIsCoach } from '@/data/hooks'
+import { courseClock, courseStanding, planIn, sessionsOf, useAthleteModel, useIsCoach } from '@/data/hooks'
 import { useStore } from '@/data/store'
 import { AuraDot } from '@/ui/AuraField'
 import { Bar, DisciplineDot, Empty, Eyebrow, PageHeader, SectionTitle, Segmented, Sheet, Stepper } from '@/ui/primitives'
@@ -21,8 +21,26 @@ type Tab = 'review' | 'courses' | 'students' | 'assess'
 
 const STATUS: Record<Course['status'], string> = { draft: 'Draft', active: 'Active', archived: 'Archived' }
 
-/** Sessions a student was due to have done by now, and how many they did. */
+/**
+ * Where a student is in a course of their own: nothing until they have their weeks, then the week they are in, the
+ * sessions done of those they have, and what they said they want.
+ */
+export function ownProgress(course: Course, logs: WorkoutLog[], athleteId: string, evidence: Evidence[], plan: CoursePlan | undefined) {
+  if (!plan) return null
+  const theirs = courseFor(course, evidence.filter((e) => e.athleteId === athleteId), plan)
+  const all = sessionsOf(theirs, logs, athleteId)
+  const standing = courseStanding(theirs, logs, athleteId)
+  return {
+    done: all.filter((s) => s.log).length, total: all.length, week: standing.weekIndex + 1, weeks: standing.total, finished: standing.state === 'finished', round: plan.round,
+    wants: `Toward ${plan.goals.filter((g) => skillById[g]).map((g) => skillById[g].name).join(', ') || 'no goal'} · focus: ${plan.focus.map((d) => disciplineById[d].name.toLowerCase()).join(' and ')}`,
+  }
+}
+/** In words, for a list. */
+export const ownLine = (p: ReturnType<typeof ownProgress>) => (!p ? 'has not started yet' : p.finished ? `all ${p.weeks} weeks done` : `week ${p.week} of ${p.weeks} · ${p.done} of ${p.total} sessions`)
+
+/** Sessions a student was due to have done by now, and how many they did. A course of one's own has no calendar, so nothing in it is ever due. */
 export function adherence(course: Course, logs: WorkoutLog[], athleteId: string, evidence: Evidence[] = []) {
+  if (course.personal) return { done: 0, due: 0 }
   const today = new Date()
   today.setHours(0, 0, 0, 0)
   // As the student follows it: a first week given to the assessment holds their own starter sessions.
@@ -214,7 +232,9 @@ export function CoachStudio() {
                   <ArrowRight size={17} className="mb-1.5 shrink-0 text-ink-3" />
                 </div>
                 <div className="mt-1 text-[12.5px] text-ink-2">
-                  {clock.state === 'upcoming' ? `Starts in ${clock.startsIn} days` : clock.state === 'finished' ? 'Finished' : `Week ${clock.weekIndex + 1} of ${clock.total}`}
+                  {c.personal
+                    ? `Each at their own pace · ${students.filter((s) => s.plan).length} of ${students.length} have their weeks`
+                    : clock.state === 'upcoming' ? `Starts in ${clock.startsIn} days` : clock.state === 'finished' ? 'Finished' : `Week ${clock.weekIndex + 1} of ${clock.total}`}
                 </div>
                 {totals.due > 0 && (
                   <div className="mt-3.5 flex items-center gap-3">
@@ -376,6 +396,17 @@ function StudentSheet({ athleteId, onClose, courses, onOpenLog }: { athleteId: s
           <p className="mt-2.5 text-[12.5px] text-ink-2">{theirs[0] ? `Last trained ${relativeDay(theirs[0].finishedAt!).toLowerCase()}. ` : 'Has not trained yet. '}{model.dedication.streak > 1 ? `${model.dedication.streak}-week streak.` : ''}</p>
           {theirCourses.map((c) => {
             const a = adherence(c, model.logs, model.athlete.id, model.evidence)
+            // A course of their own: where they are in their own weeks, and what they said they want.
+            if (c.personal) {
+              const own = ownProgress(c, model.logs, model.athlete.id, model.evidence, planIn(enrollments, c.id, model.athlete.id))
+              return (
+                <div key={c.id} className="mt-3 border-t border-line pt-3" data-own-student>
+                  <div className="flex items-center justify-between gap-3 text-[13px]"><span className="truncate">{c.title}</span><span className="num shrink-0 text-ink-2">{ownLine(own)}</span></div>
+                  <Bar value={own?.total ? own.done / own.total : 0} className="mt-2" />
+                  {own && <p className="mt-2 text-[12px] leading-snug text-ink-3">{own.wants}</p>}
+                </div>
+              )
+            }
             return (
               <div key={c.id} className="mt-3 border-t border-line pt-3">
                 <div className="flex items-center justify-between text-[13px]"><span className="truncate">{c.title}</span><span className="num shrink-0 text-ink-2">{a.done} of {a.due} due sessions done</span></div>

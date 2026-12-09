@@ -6,17 +6,17 @@ import { STATIONS } from '@/domain/assessment'
 import { DISCIPLINES, DISCIPLINE_IDS, disciplineById, exerciseById, amountOf, progressionById, skillById, stepAt, written } from '@/domain/catalog'
 import { auraFor } from '@/domain/scoring/aura'
 import { adaptTarget, makeBlock } from '@/domain/scoring/skills'
-import { estimateMinutes } from '@/domain/training'
+import { MAX_FOCUS, estimateMinutes } from '@/domain/training'
 import { blankSession, blankWeek, moveWeek, uid } from '@/data/courseTemplates'
 import { CourseInvite } from './CourseInvite'
 import { WeekStrip } from './WeekStrip'
-import { courseClock, logForSession, useIsCoach } from '@/data/hooks'
+import { courseClock, logForSession, planIn, useIsCoach } from '@/data/hooks'
 import { isoDay, sessionDate } from '@/data/seed'
 import { useStore } from '@/data/store'
 import { AuraDot } from '@/ui/AuraField'
 import { DisciplineDot, Empty, Eyebrow, Segmented, Sheet, Stepper, Toggle } from '@/ui/primitives'
 import { LogSheet } from '@/features/shared/LogView'
-import { adherence } from './CoachStudio'
+import { adherence, ownLine, ownProgress } from './CoachStudio'
 import { ExercisePicker, SkillPicker } from './Pickers'
 import { DAYS, DAYS_SHORT, KIND_LABEL, cx, dvar, initials, num, shortDate } from '@/lib/format'
 
@@ -101,7 +101,9 @@ export function CourseEditor() {
             options={[{ value: 'draft', label: 'Draft' }, { value: 'active', label: 'Active' }, { value: 'archived', label: 'Archived' }]}
           />
           <span className="num text-[12.5px] text-ink-3">
-            {course.weeks.length} weeks · {sessions} sessions · {students} {students === 1 ? 'student' : 'students'} · starts {shortDate(`${course.startDate}T00:00:00`)}
+            {course.personal
+              ? `${course.weeks.length} weeks, built for each student · ${students} ${students === 1 ? 'student' : 'students'} · no dates`
+              : `${course.weeks.length} weeks · ${sessions} sessions · ${students} ${students === 1 ? 'student' : 'students'} · starts ${shortDate(`${course.startDate}T00:00:00`)}`}
           </span>
         </div>
         {course.status === 'draft' && <p className="mt-2 text-[12.5px] text-ink-3">Drafts are hidden from athletes. Set the course to Active when it is ready to join.</p>}
@@ -111,16 +113,44 @@ export function CourseEditor() {
         <Segmented<Tab>
           value={tab}
           onChange={setTab}
-          options={[{ value: 'program', label: 'Program' }, { value: 'students', label: 'Students' }, { value: 'results', label: 'Results' }, { value: 'details', label: 'Details' }]}
+          // A course of one's own has no sessions of its own to show results of: each student's are on their own page.
+          options={[{ value: 'program' as const, label: 'Program' }, { value: 'students' as const, label: 'Students' }, ...(course.personal ? [] : [{ value: 'results' as const, label: 'Results' }]), { value: 'details' as const, label: 'Details' }]}
         />
       </div>
 
       <div className="mt-6">
-        {tab === 'program' && <Program course={course} mutate={mutate} />}
+        {tab === 'program' && (course.personal ? <OwnProgram course={course} /> : <Program course={course} mutate={mutate} />)}
         {tab === 'students' && <Students course={course} />}
         {tab === 'results' && <Results course={course} />}
         {tab === 'details' && <Details course={course} mutate={mutate} />}
       </div>
+    </div>
+  )
+}
+
+// ── A course of one's own: what each student gets ────────────────────────
+
+/** Nothing is written in such a course: this says how each student's weeks come about, and where to see them. */
+function OwnProgram({ course }: { course: Course }) {
+  const steps: [string, string][] = [
+    ['The skill tree first', 'A student who joins is sent to the skill tree to log what they can already do.'],
+    ['Goals and focus', `Then they choose up to three goals and up to ${MAX_FOCUS} areas to work on next, and how many sessions a week (two to four).`],
+    [`${course.weeks.length} weeks of their own`, 'Each week: a session toward a goal, a session on an area of focus, and the whole body. Goals and areas take turns. Every exercise stands at the level their results have reached that day.'],
+    ['At their own pace', 'No dates. The next session is always waiting, and a week is done when its sessions are.'],
+    ['Then again', `After the last week they go back through the skill tree and build the next ${course.weeks.length} from where they are.`],
+  ]
+  return (
+    <div className="max-w-2xl" data-own-program>
+      <p className="text-[14px] leading-relaxed text-ink-2">This course writes itself for each student. There is nothing to plan here: you see what each of them is doing under Students.</p>
+      <ol className="card mt-4 divide-y divide-line">
+        {steps.map(([title, line], i) => (
+          <li key={title} className="flex gap-3.5 p-4">
+            <span className="num flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-surface-2 text-[12px] font-medium">{i + 1}</span>
+            <span className="min-w-0"><span className="block text-[14.5px] font-medium">{title}</span><span className="mt-0.5 block text-[12.5px] leading-snug text-ink-2">{line}</span></span>
+          </li>
+        ))}
+      </ol>
+      <p className="mt-3 text-[12px] leading-relaxed text-ink-3">How a week is put together is a first proposal. Say what you would change as a coach and it is changed for everyone at once.</p>
     </div>
   )
 }
@@ -536,6 +566,7 @@ function Students({ course }: { course: Course }) {
             const athlete = athletes[e.athleteId]
             if (!athlete) return null
             const a = adherence(course, logs, athlete.id, evidence)
+            const own = course.personal ? ownProgress(course, logs, athlete.id, evidence, planIn(enrollments, course.id, athlete.id)) : null
             const aura = auraFor(evidence.filter((x) => x.athleteId === athlete.id))
             return (
               <div key={e.id} className="flex items-center gap-3 px-4 py-3">
@@ -543,7 +574,8 @@ function Students({ course }: { course: Course }) {
                   <AuraDot mix={aura.mix} size={40}>{initials(athlete.name)}</AuraDot>
                   <span className="min-w-0">
                     <span className="block truncate text-[14.5px] font-medium">{athlete.name}</span>
-                    <span className="num block truncate text-[12px] text-ink-3">Aura {num(aura.aura)} · {a.due ? `${a.done} of ${a.due} sessions done` : 'no sessions due yet'}</span>
+                    <span className="num block truncate text-[12px] text-ink-3">Aura {num(aura.aura)} · {course.personal ? ownLine(own) : a.due ? `${a.done} of ${a.due} sessions done` : 'no sessions due yet'}</span>
+                    {own && <span className="line-clamp-2 block text-[11.5px] leading-snug text-ink-3" data-own-wants>{own.wants}</span>}
                   </span>
                 </button>
                 <button aria-label={`Remove ${athlete.name}`} className="flex h-8 w-8 items-center justify-center rounded-full text-ink-3 hover:bg-surface-2 hover:text-ink" onClick={() => window.confirm(`Remove ${athlete.name} from this course? Their logged sessions are kept.`) && unenroll(e.id)}>
@@ -704,7 +736,7 @@ function Details({ course, mutate }: { course: Course; mutate: Mutate }) {
         </label>
       </div>
 
-      <label className="block">
+      <label className={cx('block', course.personal && 'hidden')}>
         <Eyebrow className="mb-2">Week 1 starts</Eyebrow>
         <input type="date" className="field" value={course.startDate} onChange={(e) => { const monday = toMonday(e.target.value); if (monday) mutate((c) => { c.startDate = monday }) }} />
         <span className="mt-1.5 block text-[12px] text-ink-3">Weeks run Monday to Sunday, so the date snaps to the Monday of the week you pick. The course runs {course.weeks.length} weeks, to {shortDate(sessionDate(course, course.weeks.length - 1, 6))}.</span>

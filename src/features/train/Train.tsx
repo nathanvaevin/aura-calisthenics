@@ -5,7 +5,7 @@ import { ArrowRight, Play, Target } from 'lucide-react'
 import type { Course, WorkoutBlock, WorkoutSource } from '@/domain/types'
 import { disciplineById, skillById } from '@/domain/catalog'
 import { courseFor, WORKOUT_TEMPLATES, buildGoalWorkout, buildWorkout, estimateMinutes } from '@/domain/training'
-import { courseClock, courseProgress, nextSession, useMe } from '@/data/hooks'
+import { courseProgress, courseStanding, nextSession, planIn, useMe } from '@/data/hooks'
 import { useStore } from '@/data/store'
 import { Fold, useWide, Bar, DisciplineDot, Empty, Eyebrow, PageHeader, SectionTitle, Sheet } from '@/ui/primitives'
 import { BlockList, LogRow, LogSheet } from '@/features/shared/LogView'
@@ -38,7 +38,7 @@ export function Train() {
   const wide = useWide()
 
   const mine = useMemo(
-    () => enrollments.filter((e) => e.athleteId === me.athlete.id).map((e) => courses.find((c) => c.id === e.courseId)).filter((c) => c !== undefined).map((c) => courseFor(c, me.evidence)),
+    () => enrollments.filter((e) => e.athleteId === me.athlete.id).map((e) => courses.find((c) => c.id === e.courseId)).filter((c) => c !== undefined).map((c) => courseFor(c, me.evidence, planIn(enrollments, c.id, me.athlete.id))),
     [enrollments, courses, me.athlete.id, me.evidence],
   )
   const discover = courses.filter((c) => c.status === 'active' && !mine.some((m) => m.id === c.id) && c.coachId !== me.athlete.id)
@@ -68,7 +68,7 @@ export function Train() {
             ) : (
               <div className="space-y-3">
                 {mine.map((c) => {
-                  const clock = courseClock(c)
+                  const clock = courseStanding(c, me.logs, me.athlete.id)
                   const progress = courseProgress(c, me.logs, me.athlete.id)
                   const next = nextSession(c, me.logs, me.athlete.id)
                   return (
@@ -76,7 +76,7 @@ export function Train() {
                       <div className="pointer-events-none absolute -top-20 -right-12 h-48 w-48 rounded-full opacity-20 blur-3xl" style={{ background: focusColor(c.focus) }} />
                       <button className="block w-full text-left" onClick={() => navigate(`/train/course/${c.id}`)}>
                         <Eyebrow>
-                          {clock.state === 'upcoming' ? `Starts in ${clock.startsIn} days` : clock.state === 'finished' ? 'Finished' : `Week ${clock.weekIndex + 1} of ${clock.total}`} · with {athletes[c.coachId]?.name ?? 'your coach'}
+                          {clock.state === 'waiting' ? 'Start in the skill tree' : clock.state === 'upcoming' ? `Starts in ${clock.startsIn} days` : clock.state === 'finished' ? 'Finished' : `Week ${clock.weekIndex + 1} of ${clock.total}`} · with {athletes[c.coachId]?.name ?? 'your coach'}
                         </Eyebrow>
                         <div className="mt-2 flex items-end justify-between gap-3">
                           <h2 className="display text-[30px]">{c.title}</h2>
@@ -90,7 +90,7 @@ export function Train() {
                       {next && (
                         <div className="mt-4 flex items-center gap-3 rounded-2xl bg-surface-2 p-3">
                           <div className="min-w-0 flex-1">
-                            <div className="text-[11.5px] text-ink-3">{dayDiff(next.date) < 0 ? 'Catch up' : relativeDay(next.date)} · {next.session.blocks.length} exercises</div>
+                            <div className="text-[11.5px] text-ink-3">{c.personal ? 'Next up' : dayDiff(next.date) < 0 ? 'Catch up' : relativeDay(next.date)} · {next.session.blocks.length} exercises</div>
                             <div className="truncate text-[14.5px] font-medium">{next.session.title}</div>
                           </div>
                           <button className="btn btn-primary btn-sm" onClick={() => start({ type: 'course', courseId: c.id, sessionId: next.session.id }, next.session.title, next.session.blocks)}>

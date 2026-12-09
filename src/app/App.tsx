@@ -22,6 +22,7 @@ import { GroupPage } from '@/features/assess/Group'
 import { CloudJoin, HandInImport, JoinInvite } from '@/features/assess/Join'
 import { CourseJoin } from '@/features/assess/CourseJoin'
 const Joined = lazy(() => import('@/features/journey/Joined'))
+const PlanStart = lazy(() => import('@/features/train/PlanStart'))
 const TryOut = lazy(() => import('@/features/tree/TryOut'))
 import { Splash } from '@/features/account/Account'
 import { arrived, useCloud } from '@/data/cloud'
@@ -174,6 +175,7 @@ export function App() {
           <Route path="/assess/:sessionId/done" element={<AssessmentDone />} />
           <Route path="/assess/:sessionId/group" element={<GroupPage />} />
           <Route path="/joined/:courseId" element={<Suspense fallback={null}><Joined /></Suspense>} />
+          <Route path="/train/course/:courseId/start" element={<Suspense fallback={null}><PlanStart /></Suspense>} />
           <Route element={<Shell />}>
             <Route index element={<Home />} />
             <Route path="tree" element={<SkillTree />} />
