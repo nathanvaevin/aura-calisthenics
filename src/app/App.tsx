@@ -6,7 +6,7 @@ import { Celebrations } from '@/ui/Celebration'
 import { Home } from '@/features/home/Home'
 import { Profile } from '@/features/profile/Profile'
 import { Athletes, AthleteScan } from '@/features/profile/Scouter'
-import { SkillTree } from '@/features/tree/SkillTree'
+import { Skills } from '@/features/tree/Skills'
 import { Library } from '@/features/library/Library'
 import { ExerciseDetail } from '@/features/library/ExerciseDetail'
 import { Train } from '@/features/train/Train'
@@ -40,8 +40,6 @@ const Studio = lazy(() => import('@/features/studio/Studio'))
 // Personalization previews the character: it comes with the movements, so it loads when opened.
 const Personalize = lazy(() => import('@/features/personalize/Personalize'))
 const CharacterPage = lazy(() => import('@/features/personalize/CharacterPage'))
-// The skill tree as a world, entered from the tree; it brings the 3D engine, so it loads when opened.
-const WorldPage = lazy(() => import('@/features/world/WorldPage'))
 // A design exploration of the world, for the owner alone (VISUALS.md §16): nothing an athlete has goes through these.
 const LabWorld = lazy(() => import('@/features/world/LabWorld'))
 const LabTry = lazy(() => import('@/features/world/LabWorld').then((m) => ({ default: m.LabTry })))
@@ -56,6 +54,12 @@ function ScrollReset() {
 }
 
 /** Leaving the welcome flow: to wherever it asked for, else a workout in progress, else Home. */
+/** An address the world had for a day: the Skills tab, with whatever was asked for. */
+function ToSkills() {
+  const { search } = useLocation()
+  return <Navigate to={{ pathname: '/tree', search }} replace />
+}
+
 function AfterWelcome() {
   const to = landing.to ?? (useStore.getState().active ? '/workout' : '/')
   useEffect(() => {
@@ -165,7 +169,8 @@ export function App() {
           <Route path="/try/:skillId" element={<Suspense fallback={null}><TryOut /></Suspense>} />
           <Route path="/personalize" element={<Suspense fallback={null}><Personalize /></Suspense>} />
           <Route path="/character" element={<Suspense fallback={null}><CharacterPage /></Suspense>} />
-          <Route path="/world" element={<Suspense fallback={null}><WorldPage /></Suspense>} />
+          {/* The world was at an address of its own for a day; it is what the Skills tab opens on now. */}
+          <Route path="/world" element={<ToSkills />} />
           <Route path="/lab/world" element={<Suspense fallback={null}><LabWorld /></Suspense>} />
           <Route path="/lab/try/:skillId" element={<Suspense fallback={null}><LabTry /></Suspense>} />
           <Route path="/lab/universes" element={<Suspense fallback={null}><UniverseLab /></Suspense>} />
@@ -178,7 +183,7 @@ export function App() {
           <Route path="/train/course/:courseId/start" element={<Suspense fallback={null}><PlanStart /></Suspense>} />
           <Route element={<Shell />}>
             <Route index element={<Home />} />
-            <Route path="tree" element={<SkillTree />} />
+            <Route path="tree" element={<Skills />} />
             <Route path="train" element={<Train />} />
             <Route path="train/course/:courseId" element={<CourseView />} />
             <Route path="library" element={<Library />} />

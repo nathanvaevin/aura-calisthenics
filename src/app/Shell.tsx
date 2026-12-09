@@ -190,7 +190,7 @@ export function Shell() {
       </main>
 
       {/* Mobile tab bar */}
-      <div className="safe-bottom fixed inset-x-0 bottom-0 z-40 lg:hidden">
+      <div className="safe-bottom fixed inset-x-0 bottom-0 z-40 lg:hidden" data-tabbar>
         <div className="mx-auto max-w-[560px] px-4 pb-2">
           <div className="mb-2 space-y-2">
             <PresenceBar />

@@ -186,6 +186,10 @@ export class WorldScene {
   /** Where the camera is looking, and where it is going: how far up the world, and how far round it has been turned. */
   readonly view = { y: 0, yaw: 0 }
   private readonly aim = { y: 0, yaw: 0 }
+  /** A skill just reached, and how long its light has stood. */
+  private risen: { id: string; t: number } | null = null
+  /** Going from the foot to the top by itself: how long it has been going, and how long it takes. */
+  private tour: { t: number; over: number } | null = null
   private readonly stones = new Map<string, StoneView>()
   private readonly bridges: { mesh: Mesh<TubeGeometry, ShaderMaterial>; from: string; to: string }[] = []
   private readonly sky: Mesh<PlaneGeometry, ShaderMaterial>
@@ -381,6 +385,7 @@ export class WorldScene {
 
   /** A finger moved across it: up and down the world, and a little round it. */
   pan(dx: number, dy: number) {
+    this.tour = null
     this.aim.y = Math.max(-1, Math.min(this.world.height + 1.5, this.aim.y + (dy / this.size.h) * this.span))
     this.aim.yaw = Math.max(-0.55, Math.min(0.55, this.aim.yaw - (dx / this.size.w) * 1.5))
   }
@@ -390,6 +395,19 @@ export class WorldScene {
     if (!p) return
     this.aim.y = p.y + this.span * 0.1
     if (now) { this.view.y = this.aim.y; this.view.yaw = this.aim.yaw }
+  }
+
+  /** A skill just reached: goes to its stone and stands a light on it for a moment. */
+  ascend(id: string) {
+    if (!this.stones.has(id)) return
+    this.tour = null
+    this.risen = { id, t: 0 }
+    this.lookAt(id)
+  }
+  /** From the foot of the world to its top, slowly enough to look. A finger on it stops it. */
+  climb(over = 6.5) {
+    this.tour = { t: 0, over }
+    this.aim.y = this.view.y = 0
   }
 
   /** Where a stone is on the screen, in the units given to `resize`; and whether it is in sight. */
@@ -420,6 +438,13 @@ export class WorldScene {
   render(dt: number) {
     this.time += dt
     const k = dt > 0 ? 1 - Math.exp(-dt * 7) : 1
+    if (this.tour) {
+      this.tour.t += dt
+      const g = Math.min(1, Math.max(0, (this.tour.t - 0.7) / this.tour.over))
+      this.aim.y = (g < 0.5 ? 2 * g * g : 1 - (-2 * g + 2) ** 2 / 2) * (this.world.height + 0.5)
+      if (g >= 1) this.tour = null
+    }
+    if (this.risen && (this.risen.t += dt) > 2.8) this.risen = null
     this.view.y += (this.aim.y - this.view.y) * k
     this.view.yaw += (this.aim.yaw - this.view.yaw) * k
     const { y, yaw } = this.view
@@ -449,7 +474,9 @@ export class WorldScene {
       s.glow.visible = done || open
       s.glow.position.copy(s.crystal.position)
       s.glow.quaternion.copy(this.camera.quaternion)
-      s.glow.scale.setScalar(done ? (s.crystal.userData.faint ? 0.7 : 1.25) + 0.08 * Math.sin(this.time * 1.7 + s.spot.y) : 0.5)
+      // Just reached: its light swells and settles.
+      const lift = this.risen?.id === id ? Math.sin(Math.min(1, this.risen.t / 2.8) * Math.PI) : 0
+      s.glow.scale.setScalar((done ? (s.crystal.userData.faint ? 0.7 : 1.25) + 0.08 * Math.sin(this.time * 1.7 + s.spot.y) : 0.5) + lift * 1.7)
       s.glow.material.opacity = done ? 0.85 : 0.5
       s.ring.visible = open
       const pulse = 1 + 0.07 * Math.sin(this.time * 2.4 + s.spot.y * 2)
@@ -459,11 +486,11 @@ export class WorldScene {
       s.cairn.material.opacity = s.seen
       // A beam on a destination; a softer one on what comes next.
       const isGoal = goals.has(id) && !done, next = horizon.has(id), onWay = !!path?.has(id) && !done
-      s.beam.visible = isGoal || next
+      s.beam.visible = isGoal || next || lift > 0
       if (s.beam.visible) {
         s.beam.material.uniforms.uTime.value = this.time
-        s.beam.material.uniforms.uPower.value = isGoal ? 1 : 0.55
-        ;(s.beam.material.uniforms.uColour.value as Color).set(isGoal ? this.skin.goal : this.colour)
+        s.beam.material.uniforms.uPower.value = lift > 0 ? 0.5 + lift * 1.3 : isGoal ? 1 : 0.55
+        ;(s.beam.material.uniforms.uColour.value as Color).set(isGoal || lift > 0 ? this.skin.goal : this.colour)
       }
       if (onWay && !open) { s.ring.visible = true; s.ring.material.opacity = 0.3; s.ring.scale.setScalar(1) }
     }

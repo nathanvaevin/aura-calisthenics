@@ -10,6 +10,7 @@ import { AscentLayer, type AscentPlan } from './Ascent'
 import { DisciplineDot, Eyebrow, PageHeader, StatusTag } from '@/ui/primitives'
 import { RatingSheet } from '@/features/shared/Explainers'
 import { SkillRow, SkillSheet } from './SkillSheet'
+import { ViewSwitch } from './ViewSwitch'
 import { cx, dvar } from '@/lib/format'
 
 const W = 400
@@ -288,10 +289,21 @@ function Constellation({
   )
 }
 
-export function SkillTree() {
+/**
+ * The skills as a tree: the plain view (2D). The Skills tab opens on the world (`Skills.tsx`); this is one touch away
+ * from it, and what a device that cannot draw the world is given.
+ */
+export function SkillTree({ start, onWorld, note }: {
+  /** The discipline that was open in the world, when coming from it. */
+  start?: DisciplineId
+  /** Back to the world, in the discipline open here. Left out: no switch is shown. */
+  onWorld?: (discipline: DisciplineId) => void
+  /** One line under the title (why the world is not shown). */
+  note?: string
+} = {}) {
   const me = useMe()
   const [params, setParams] = useSearchParams()
-  const initial = (params.get('d') as DisciplineId | null) ?? me.aura.peak?.discipline ?? 'handstand'
+  const initial = (params.get('d') as DisciplineId | null) ?? start ?? me.aura.peak?.discipline ?? 'handstand'
   const [discipline, setDiscipline] = useState<DisciplineId>(DISCIPLINES.some((d) => d.id === initial) ? initial : 'handstand')
   const [open, setOpen] = useState<string | null>(params.get('s'))
   const [ratingOpen, setRatingOpen] = useState(false)
@@ -337,7 +349,7 @@ export function SkillTree() {
 
   return (
     <div>
-      <PageHeader eyebrow={`${total} of ${SKILLS.length} skills mastered`} title="Skill Tree" />
+      <PageHeader eyebrow={`${total} of ${SKILLS.length} skills mastered`} title="Skill Tree" sub={note} right={onWorld && <ViewSwitch view="tree" onChange={() => onWorld(discipline)} />} />
       {/* A course of one's own begins here: once they have seen how far they are, the way on to their weeks. */}
       {ownCourse && (
         <button onClick={() => navigate(`/train/course/${ownCourse.id}/start`)} data-own-ready className="card pressable mb-3 flex w-full items-center justify-between gap-3 p-4 text-left">
@@ -345,11 +357,6 @@ export function SkillTree() {
           <span className={cx('btn btn-sm shrink-0', total ? 'btn-primary' : 'btn-outline')}>I know where I stand</span>
         </button>
       )}
-      {/* The tree as a world, for everyone (the owner's word, 2026-12-09): an early version, and it says so. */}
-      <button onClick={() => navigate(`/world?d=${discipline}`)} data-open-world className="card pressable mb-3 flex w-full items-center justify-between gap-3 p-4 text-left">
-        <span className="min-w-0"><Eyebrow>New · an early version</Eyebrow><span className="mt-1 block text-[14px]">Open {disciplineById[discipline].name} as a world</span></span>
-        <span className={cx('btn btn-sm shrink-0', ownCourse ? 'btn-outline' : 'btn-primary')}>Enter</span>
-      </button>
       {/* The second direction being explored, for the Handstand world: also only the owner's. */}
       {admin && (
         <button onClick={() => navigate('/lab/world')} data-open-lab className="card pressable mb-3 flex w-full items-center justify-between gap-3 p-4 text-left">

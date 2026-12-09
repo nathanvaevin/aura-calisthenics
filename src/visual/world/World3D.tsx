@@ -9,7 +9,16 @@ import { WorldScene } from './scene'
 import { skinOf, type WorldSkin } from './skins'
 import { cx } from '@/lib/format'
 
-export interface WorldHandle { /** Goes to a stone. */ lookAt: (skillId: string) => void }
+export interface WorldHandle {
+  /** The world this is a handle on: a page that changes world has the earlier one's for a moment. */
+  discipline: DisciplineId
+  /** Goes to a stone. */
+  lookAt: (skillId: string) => void
+  /** A skill just reached: goes to its stone and stands a light on it. */
+  ascend: (skillId: string) => void
+  /** From the foot of the world to its top, slowly. */
+  climb: () => void
+}
 
 /**
  * A discipline's world on screen: the drawn world (`scene.ts`), what is written under each stone, and a finger on it.
@@ -18,7 +27,7 @@ export interface WorldHandle { /** Goes to a stone. */ lookAt: (skillId: string)
  * It fills its parent. `hero` is the athlete's own character as a stage would be given it (`performerOf`); it stands
  * on the stone the athlete has reached. This file brings in the 3D engine: load it lazily.
  */
-export default function World3D({ discipline, state, statuses, hero, glow, onOpen, handle, start, skin }: {
+export default function World3D({ discipline, state, statuses, hero, glow, onOpen, handle, start, skin, onFail }: {
   discipline: DisciplineId
   state: WorldState
   statuses: SkillStatuses
@@ -26,7 +35,10 @@ export default function World3D({ discipline, state, statuses, hero, glow, onOpe
   /** The colour of the light the character stands in: their Aura's. */
   glow?: string
   onOpen: (skillId: string) => void
-  handle?: React.Ref<WorldHandle>
+  /** Given the handle once the world is drawn, and nothing (`null`) until then. */
+  handle?: React.Ref<WorldHandle | null>
+  /** This device could not start the 3D view. */
+  onFail?: () => void
   /** The stone to open on. Left out: where the athlete stands. */
   start?: string
   /** The look of the world, where it is not the universe's own (a universe being sketched). */
@@ -38,8 +50,8 @@ export default function World3D({ discipline, state, statuses, hero, glow, onOpe
   const [failed, setFailed] = useState(false)
   const world = worldOf(discipline)
   const universe = hero?.style?.universe ?? 'aura'
-  const latest = useRef({ state, statuses, onOpen, start })
-  latest.current = { state, statuses, onOpen, start }
+  const latest = useRef({ state, statuses, onOpen, start, onFail })
+  latest.current = { state, statuses, onOpen, start, onFail }
 
   useEffect(() => {
     const el = box.current, cv = canvas.current
@@ -47,7 +59,7 @@ export default function World3D({ discipline, state, statuses, hero, glow, onOpe
     const css = getComputedStyle(el)
     const colourOf = (d: string) => css.getPropertyValue(`--d-${d}`).trim() || '#ffffff'
     let s: WorldScene
-    try { s = new WorldScene(cv, world, skin ?? skinOf(universe), colourOf(discipline), colourOf) } catch { setFailed(true); return }
+    try { s = new WorldScene(cv, world, skin ?? skinOf(universe), colourOf(discipline), colourOf) } catch { setFailed(true); latest.current.onFail?.(); return }
     scene.current = s
     if (import.meta.env.DEV) (window as unknown as { __world?: WorldScene }).__world = s
     const size = () => s.resize(el.clientWidth, el.clientHeight)
@@ -109,9 +121,9 @@ export default function World3D({ discipline, state, statuses, hero, glow, onOpe
 
   useEffect(() => {
     if (!handle) return
-    const h: WorldHandle = { lookAt: (id) => scene.current?.lookAt(id) }
+    const h: WorldHandle | null = ready ? { discipline, lookAt: (id) => scene.current?.lookAt(id), ascend: (id) => scene.current?.ascend(id), climb: () => scene.current?.climb() } : null
     if (typeof handle === 'function') handle(h); else (handle as React.RefObject<WorldHandle | null>).current = h
-  }, [handle, ready])
+  }, [handle, ready, discipline])
 
   const drag = useRef<{ x: number; y: number; moved: number } | null>(null)
   const moved = useRef(0)
