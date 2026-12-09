@@ -444,7 +444,7 @@ Started 2026-12-04, from the owner's brief: the tree remade as a place an athlet
 
 **Not built yet**: the universe overview; choosing a destination from the world itself (it is chosen on the sheet, as before); flying into a stone to its exercise, and a place for each chain; a celebration in the world worth the name (a skill just reached has a light on its stone; the drawn level-up is the tree's); the assessment as charting the map; planets, training grounds and paper for the other themes.
 
-**Honest limits.** Never run on a phone by us before athletes had it: a device that cannot start it says so and keeps the way back to the tree. Stylised by rule: a stone is a rock, not a modelled island with things on it. What is written under stones can overlap where two stand close. The character is small at this scale. In a light theme the world is still a night sky.
+**Honest limits.** Run on one phone, the owner's, where it works well (his word, 2026-12-09); older phones are unknown: a device that cannot start it says so and keeps the way back to the tree. Stylised by rule: a stone is a rock, not a modelled island with things on it. What is written under stones can overlap where two stand close. The character is small at this scale. In a light theme the world is still a night sky.
 
 ### World 2.0: a second direction, explored for the Handstand world (2026-12-04)
 
