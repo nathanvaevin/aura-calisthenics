@@ -94,6 +94,24 @@ export const SKETCH_SKINS: Record<string, WorldSkin> = {
     locked: '#4a4046', mist: '#3a1c22', cloud: '#ffb48a',
     key: '#ffe2c0', ambient: ['#ffc0a8', '#4a1c14'], goal: '#fff0b0',
   },
+  // Added 2026-12-12. A morning over water: sea-glass and pale sand.
+  flow: {
+    kind: 'island',
+    low: ['#ffe6c9', '#8fd8d8', '#2f7a96'], high: ['#3f8fc0', '#17406a', '#061426'],
+    glow: '#fff0d6', stars: 0.25,
+    rock: ['#c9c2b0', '#4a6470'], top: ['#7fe0d0', '#3a9a9a'],
+    locked: '#5f7a86', mist: '#2f5a70', cloud: '#f2fbff',
+    key: '#fff6e6', ambient: ['#cff3ff', '#3a5a52'], goal: '#fff1c2',
+  },
+  // A lake at night: indigo, moon white, and lantern light for what is aimed at.
+  stillness: {
+    kind: 'island',
+    low: ['#a8a6e0', '#4a4a96', '#1c1c4a'], high: ['#22245a', '#0c0d2a', '#030310'],
+    glow: '#cfd0ff', stars: 1,
+    rock: ['#8a8cb0', '#2a2c4a'], top: ['#c9d0f2', '#7a80b8'],
+    locked: '#565a80', mist: '#22244a', cloud: '#c9ccf0',
+    key: '#e6eaff', ambient: ['#b8c0ff', '#2a2440'], goal: '#ffd9a0',
+  },
 }
 
 export const skinOf = (universe: UniverseId): WorldSkin => SKINS[universe] ?? SKINS.aura!

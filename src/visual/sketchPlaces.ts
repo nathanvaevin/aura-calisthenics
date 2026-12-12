@@ -1,10 +1,12 @@
 /**
- * The places of four universes being sketched, as shader text for `backdrop.ts` (VISUALS.md §17).
+ * The places of the universes being sketched, as shader text for `backdrop.ts` (VISUALS.md §17).
  *
  * 22 · The high terrace (The Ascension): a terrace of pale stone on a mountain, columns being raised round it.
  * 23 · The grove (The Grounded): a clearing in an old wood, a great tree at its side and still water behind.
  * 24 · The outpost (The Frontier): a camp on a plateau of red rock, table lands going away under a huge sky.
  * 25 · The ashfield (The Phoenix): ground a fire has been over, a great burnt tree, and what comes back.
+ * 26 · The river (The Flow, added 2026-12-12): smooth rock, and water that finds its course and runs down to the sea.
+ * 27 · The lake (The Stillness, added 2026-12-12): a jetty on wide water, which settles until it holds the night sky.
  *
  * What is new about them: each changes with how far its athlete has come. `uStage` runs from 0 (the first day) to 3,
  * and the place is painted for that point: the mountain's summit sinks from overhead to underfoot and the sun comes
@@ -43,6 +45,47 @@ export const SKETCH_PLACES_GLSL = /* glsl */ `
 #if SCENE == 25
   // Where the ground has split: thin lines that wander.
   float veins(vec2 p) { return 1.0 - smoothstep(0.0, 0.03, abs(fbm(p) - 0.5)); }
+#endif
+#if SCENE == 26
+  // Where the river's middle lies, for how far down the valley one is. It never runs straight.
+  float riverMid(float z) { return 2.6 * sin(z * 0.32 + 0.9) + 0.35 * sin(z * 1.1 + 2.0); }
+#endif
+#if SCENE == 27
+  // The far shore of the lake: a low line of hills.
+  float lakeCrest(vec2 ring) { return 0.018 + 0.034 * noise(ring * 2.2 + 5.0) + 0.012 * noise(ring * 6.0 + 1.0) + 0.004 * noise(ring * 23.0); }
+  // What stands over the lake, for any direction above the horizon: the water is given the same to hold.
+  // 's': an overcast dusk with rain in it (0), the rain over and mist lying (1), a clear evening (2), night with the moon up (3).
+  vec3 lakeView(vec3 d, float s) {
+    float el = asin(clamp(d.y, -1.0, 1.0));
+    float az = atan(d.z, d.x);
+    vec2 ring = vec2(cos(az), sin(az));
+    float back = atan(d.x, -d.z);
+    float clear = smoothstep(0.4, 1.9, s), night = smoothstep(1.2, 3.0, s);
+    vec3 low = mix(mix(vec3(0.5, 0.52, 0.6), vec3(0.78, 0.52, 0.62), clear), vec3(0.11, 0.13, 0.36), night);
+    vec3 high = mix(mix(vec3(0.33, 0.35, 0.45), vec3(0.26, 0.26, 0.54), clear), vec3(0.02, 0.025, 0.1), night);
+    vec3 c = mix(low, high, smoothstep(0.0, 0.34, el));
+    float cover = smoothstep(0.3, 0.75, band(ring, el, 2.0, 0.0)) * (1.0 - clear);
+    c = mix(c, vec3(0.42, 0.44, 0.54), cover * 0.6);
+    c += vec3(0.95, 0.96, 1.0) * (starsAt(d, 85.0, 0.13) + 0.6 * starsAt(d, 170.0, 0.1)) * smoothstep(0.02, 0.12, el) * night;
+    // The moon comes up behind the far shore, and stands clear of it at the last.
+    float crest = lakeCrest(ring);
+    float up = smoothstep(1.1, 1.7, s);
+    vec2 mq = vec2(wrap(back - 0.07) * cos(el), el - (mix(-0.05, 0.05, smoothstep(1.2, 2.0, s)) + 0.045 * smoothstep(2.0, 3.0, s)));
+    float md = length(mq);
+    // Nothing of it shows through the hills.
+    float clearOf = smoothstep(crest, crest + 0.003, el);
+    c = mix(c, vec3(0.98, 0.96, 0.9) * (0.86 + 0.14 * noise(mq * 120.0)), smoothstep(0.03, 0.027, md) * up * clearOf);
+    c += vec3(0.75, 0.8, 1.0) * (exp(-md * md * 110.0) * 0.3 * clearOf + exp(-md * md * 14.0) * 0.07) * up;
+    if (el < crest) {
+      vec3 land = mix(mix(vec3(0.3, 0.32, 0.4), vec3(0.3, 0.24, 0.42), clear), vec3(0.05, 0.06, 0.16), night);
+      land += vec3(0.5, 0.55, 0.8) * smoothstep(crest - 0.012, crest, el) * 0.22 * night;
+      c = mix(c, land, 0.92);
+    }
+    // Mist where the water ends, until the evening clears.
+    float mist = (1.0 - smoothstep(1.0, 2.4, s)) * exp(-abs(el - 0.012) * 40.0);
+    c = mix(c, vec3(0.7, 0.72, 0.8), mist * 0.75);
+    return c;
+  }
 #endif
 `
 
@@ -462,5 +505,169 @@ export const SKETCH_PLACES_MAIN = /* glsl */ `
     // Embers going up, while there is fire in the ground; leaves coming down, once the tree has them.
     col += vec3(1.0, 0.5, 0.15) * (specks(uv, 6.0, vec2(sin(uTime * 0.3) * 0.1, -uTime * 0.1), 0.035, 4.0) + specks(uv, 11.0, vec2(0.0, -uTime * 0.16), 0.03, 9.0)) * mix(0.75, 0.12, risen);
     col = mix(col, vec3(1.0, 0.8, 0.36), min(1.0, specks(uv + vec2(sin(uTime * 0.5 + uv.y * 3.0) * 0.03, 0.0), 4.5, vec2(uTime * 0.03, uTime * 0.09), 0.045, 3.0)) * smoothstep(2.2, 3.0, s) * 0.8);
+  }
+#elif SCENE == 26
+  o = within(o, 9.0);
+  o.y = max(o.y, 0.05);
+  {
+    float s = uStage, full = smoothstep(0.0, 3.0, s), morning = smoothstep(0.3, 2.4, s), sea = smoothstep(2.0, 2.9, s);
+    float back = atan(d.x, -d.z);
+    // The grey before sunrise; then a clear, bright morning over water.
+    vec3 low = mix(vec3(0.56, 0.64, 0.66), vec3(0.9, 0.74, 0.56), morning);
+    vec3 high = mix(vec3(0.34, 0.43, 0.5), vec3(0.2, 0.47, 0.72), morning);
+    col = mix(low, high, smoothstep(0.0, 0.3, el));
+    float toSun = max(0.0, dot(normalize(vec3(d.x, 0.0, d.z) + 1e-4), normalize(vec3(0.02, 0.0, -1.0))));
+    col += vec3(1.0, 0.82, 0.56) * pow(toSun, 40.0) * exp(-abs(el - 0.03) * 14.0) * (0.08 + 0.2 * morning);
+    vec2 sq = vec2(wrap(back - 0.02) * cos(el), el - mix(-0.04, 0.07, morning));
+    col += vec3(1.0, 0.95, 0.8) * (smoothstep(0.026, 0.022, length(sq)) + exp(-dot(sq, sq) * 260.0) * 0.3 + exp(-dot(sq, sq) * 40.0) * 0.07) * smoothstep(0.2, 1.2, s);
+    // High cloud drawn out by the wind, always on the move: there is more of it as the river runs.
+    float streak = smoothstep(0.58, 0.82, fbm(vec2(ring.x * 1.5 + uTime * 0.02, el * 30.0 + ring.y * 1.5)));
+    col = mix(col, mix(vec3(0.7, 0.76, 0.8), vec3(1.0, 0.9, 0.8), morning), streak * smoothstep(0.05, 0.16, el) * (0.12 + 0.1 * full));
+    // Hills, three deep, worn round; and a gap in them straight ahead, which is where the water is going.
+    float gap = exp(-pow(wrap(back), 2.0) * 30.0);
+    for (int i = 0; i < 3; i++) {
+      float k = float(i);
+      float crest = (0.085 - 0.022 * k) + (0.04 - 0.008 * k) * (noise(ring * (1.8 + 1.3 * k) + 3.0 + 6.0 * k) - 0.4) + 0.006 * noise(ring * (9.0 + 5.0 * k));
+      crest *= 1.0 - gap * (0.96 - 0.14 * k);
+      if (el < crest) {
+        vec3 hill = mix(mix(vec3(0.46, 0.54, 0.58), vec3(0.26, 0.34, 0.38), k / 2.0), mix(vec3(0.62, 0.78, 0.8), vec3(0.3, 0.52, 0.42), k / 2.0), morning);
+        hill += vec3(1.0, 0.9, 0.7) * smoothstep(crest - 0.012, crest, el) * 0.25 * morning;
+        col = mix(hill, col, 0.34 - 0.12 * k);
+      }
+    }
+    // Through the gap, at the last: the sea, with the sun on it.
+    float seaShow = sea * smoothstep(0.3, 0.75, gap) * step(0.0, el) * (1.0 - smoothstep(0.009, 0.013, el));
+    col = mix(col, mix(vec3(0.14, 0.44, 0.58), vec3(1.0, 0.92, 0.74), 0.55 * smoothstep(0.6, 0.9, noise(vec2(back * 160.0, el * 5000.0 + uTime * 0.5))) * exp(-pow(wrap(back - 0.02), 2.0) * 60.0)), seaShow);
+    float zb = 1e5;
+    float tg = d.y < 0.0 ? -o.y / d.y : 1e5;
+    if (down) {
+      // Rock that water has smoothed: pale, and banded the way the water once went.
+      float grain = noise(vec2(g.x * 0.5 + 1.4 * sin(g.z * 0.4), g.z * 2.6)) * 0.6 + noise(g.xz * vec2(1.3, 6.0) + 4.0) * 0.4;
+      vec3 hour = mix(vec3(0.8, 0.88, 0.94), vec3(1.0, 0.93, 0.82), morning);
+      vec3 rock = mix(vec3(0.42, 0.4, 0.38), vec3(0.72, 0.68, 0.6), grain) * (0.86 + 0.2 * fbm(g.xz * 0.4)) * hour;
+      float mid = riverMid(g.z);
+      // A thread at first; then a stream; then a river, wider the further down it has run.
+      float wide = mix(0.09, 1.15, full) * (1.0 + 0.25 * noise(vec2(g.z * 0.5, 3.0))) + smoothstep(12.0, 60.0, -g.z) * 2.2 * full;
+      float off = abs(g.x - mid);
+      // Green comes along it, further out the more water there is.
+      float bank = (1.0 - smoothstep(wide, wide + 0.5 + 1.6 * full, off)) * smoothstep(0.4, 1.6, s);
+      vec3 grass = mix(vec3(0.16, 0.34, 0.2), vec3(0.44, 0.6, 0.28), noise(g.xz * vec2(9.0, 7.0)) * 0.6 + noise(g.xz * vec2(34.0, 26.0)) * 0.4) * hour;
+      rock = mix(rock, grass, bank * (0.45 + 0.4 * smoothstep(0.35, 0.7, noise(g.xz * 1.4 + 2.0))));
+      rock *= 1.0 - 0.3 * (1.0 - smoothstep(wide, wide + 0.35, off));
+      vec3 ground = rock;
+      float inWater = 1.0 - smoothstep(wide - 0.02, wide + 0.02 + uPix * tg, off);
+      if (inWater > 0.0) {
+        float deep = 1.0 - smoothstep(0.0, wide, off);
+        // It runs away from here, faster in its middle: lines of light drawn along it.
+        float along = g.z * 1.4 + uTime * (0.5 + 1.1 * full) * (0.5 + 0.5 * deep);
+        float lines = noise(vec2((g.x - mid) * 5.0 + 0.6 * sin(g.z * 1.3), along)) * 0.6 + noise(vec2((g.x - mid) * 11.0, along * 1.8 + 3.0)) * 0.4;
+        vec3 water = mix(mix(vec3(0.42, 0.62, 0.6), vec3(0.5, 0.9, 0.84), morning), mix(vec3(0.1, 0.24, 0.3), vec3(0.06, 0.42, 0.56), morning), deep * (0.4 + 0.6 * full));
+        vec3 rd = reflect(d, vec3(0.0, 1.0, 0.0));
+        water = mix(water, mix(low, high, smoothstep(0.0, 0.3, asin(clamp(rd.y, 0.0, 1.0)))), 0.3 * pow(1.0 - clamp(-d.y, 0.0, 1.0), 2.0) + 0.08);
+        water += vec3(1.0, 1.0, 0.96) * smoothstep(0.62, 0.8, lines) * (0.18 + 0.4 * full);
+        float glint = pow(max(0.0, dot(normalize(d.xz + 1e-4), normalize(vec2(0.02, -1.0)))), 6.0);
+        water += vec3(1.0, 0.92, 0.72) * glint * smoothstep(0.7, 0.9, lines + 0.2 * noise(g.xz * 9.0 + uTime)) * morning * 0.9;
+        // White where it meets the rock.
+        water = mix(water, vec3(0.94, 0.98, 1.0), smoothstep(wide - 0.12, wide, off) * (0.3 + 0.5 * smoothstep(0.5, 0.8, noise(vec2(g.z * 3.0 + uTime * 1.2, 1.0)))) * full);
+        ground = mix(ground, water, inWater);
+      }
+      // Stepping stones across it, behind: laid once there is something to cross.
+      {
+        float zs = -3.4;
+        float sx = g.x - riverMid(zs);
+        float idx = floor(sx / 0.62 + 0.5);
+        vec2 so = vec2(sx - idx * 0.62, g.z - zs - 0.12 * sin(idx * 2.3));
+        float laid = (1.0 - smoothstep(0.2, 0.23 + uPix * tg, length(so * vec2(1.0, 1.2)))) * step(abs(idx), 2.5) * smoothstep(0.6, 1.2, s);
+        ground = mix(ground, mix(vec3(0.5, 0.5, 0.48), vec3(0.74, 0.72, 0.66), noise(g.xz * 6.0)) * hour, laid);
+      }
+      ground += vec3(1.0, 0.86, 0.6) * pow(toSun, 5.0) * pow(1.0 - clamp(-d.y, 0.0, 1.0), 4.0) * 0.3 * morning;
+      ground = mix(ground, mix(low, high, 0.2) * 0.9, smoothstep(14.0, 70.0, away));
+      col = ground; zb = tg;
+    }
+    // Currents in the air, from the third stage: long lines of light that go the way the wind goes.
+    for (int i = 0; i < 3; i++) {
+      float k = float(i);
+      float yy = 0.07 + 0.035 * k + 0.02 * sin(back * (2.0 + k) + uTime * (0.25 + 0.1 * k) + k * 2.0) + 0.008 * sin(back * 9.0 - uTime * 0.6 + k);
+      float rib = exp(-pow((el - yy) / (0.004 + 0.003 * k), 2.0)) * (0.5 + 0.5 * sin(back * 5.0 - uTime * 0.8 + k * 1.7));
+      col += mix(vec3(0.6, 1.0, 0.95), vec3(1.0, 0.95, 0.85), k / 2.0) * rib * smoothstep(1.6 + 0.4 * k, 2.4 + 0.3 * k, s) * 0.35;
+    }
+    // Spray and seed on the air, going with it.
+    col += vec3(0.9, 1.0, 1.0) * specks(uv, 6.0, vec2(-uTime * 0.05, sin(uTime * 0.25) * 0.05), 0.03, 5.0) * (0.15 + 0.3 * full);
+  }
+#elif SCENE == 27
+  o = within(o, 9.0);
+  o.y = max(o.y, 0.05);
+  {
+    float s = uStage, calm = smoothstep(0.0, 2.6, s), night = smoothstep(1.2, 3.0, s), rain = 1.0 - smoothstep(0.25, 0.9, s), lit = smoothstep(0.6, 1.3, s);
+    col = lakeView(d, s);
+    float zb = 1e5;
+    float tg = d.y < 0.0 ? -o.y / d.y : 1e5;
+    vec3 warmL = vec3(1.0, 0.72, 0.38);
+    vec3 hour = mix(vec3(0.95, 0.97, 1.08), vec3(0.5, 0.54, 0.86), night);
+    if (down) {
+      if (g.z > 7.0) {
+        // The shore the jetty leaves from: shingle, dark.
+        col = mix(vec3(0.16, 0.16, 0.18), vec3(0.3, 0.29, 0.3), noise(g.xz * 5.0)) * hour;
+      } else if (abs(g.x) < 2.1 && g.z > -2.9) {
+        // The jetty: boards laid across, wet from the rain at first.
+        float plank = floor(g.z / 0.42);
+        float seam = 1.0 - smoothstep(0.008, 0.02 + uPix * tg, (0.5 - abs(fract(g.z / 0.42) - 0.5)) * 0.42);
+        vec3 wood = mix(vec3(0.2, 0.17, 0.16), vec3(0.34, 0.29, 0.26), hash(vec2(plank, 2.0))) * (0.8 + 0.3 * noise(vec2(g.x * 1.2, g.z * 14.0)));
+        wood *= 1.0 - 0.5 * seam;
+        wood = mix(wood * hour, lakeView(reflect(d, vec3(0.0, 1.0, 0.0)), s), 0.24 * (1.0 - calm) + 0.06);
+        for (int i = 0; i < 2; i++) {
+          float dl = length(g.xz - vec2(i == 0 ? -1.95 : 1.95, -2.75));
+          wood += warmL * exp(-dl * dl * 0.5) * 0.3 * lit;
+        }
+        col = wood;
+      } else {
+        // The water. Wind and rain trouble it at first; stage by stage it settles, until it is a second sky.
+        vec3 rd = reflect(d, vec3(0.0, 1.0, 0.0));
+        vec2 rp = g.xz * vec2(0.9, 2.6);
+        vec2 push = vec2(noise(rp + vec2(uTime * 0.5, 0.0)), noise(rp + vec2(4.0, uTime * 0.4))) - 0.5;
+        rd.xz += push * (0.03 + 0.27 * (1.0 - calm));
+        rd.y = abs(rd.y + push.x * 0.1 * (1.0 - calm)) + 0.002;
+        rd = normalize(rd);
+        vec3 water = mix(vec3(0.03, 0.04, 0.09), lakeView(rd, s), 0.72 + 0.1 * calm);
+        // Rain on it: rings that open and are gone.
+        vec2 rc = floor(g.xz * 1.4);
+        vec2 rq = fract(g.xz * 1.4) - 0.5 - (vec2(hash(rc), hash(rc + 3.0)) - 0.5) * 0.5;
+        float age = fract(uTime * 0.7 + hash(rc + 7.0));
+        float ringW = (1.0 - smoothstep(0.0, 0.03, abs(length(rq) - age * 0.42))) * (1.0 - age);
+        water += vec3(0.5, 0.52, 0.6) * ringW * rain * 0.5 * (1.0 - smoothstep(4.0, 40.0, away));
+        // Lights set on the water, one more company of them at every stage. They hardly drift.
+        vec2 lp = g.xz - vec2(uTime * 0.015, 0.0);
+        vec2 lc = floor(lp / 2.6);
+        vec2 lq = lp - (lc + 0.5) * 2.6 - (vec2(hash(lc + 1.0), hash(lc + 2.0)) - 0.5) * 1.5;
+        float there = step(1.0 - 0.15 * max(s - 0.7, 0.0), hash(lc + 5.0)) * step(3.6, length(g.xz * vec2(1.0, 0.8)));
+        float ld = length(lq);
+        water = mix(water, vec3(1.0, 0.86, 0.56), (1.0 - smoothstep(0.1, 0.13 + uPix * tg, ld)) * there);
+        water += warmL * exp(-ld * ld * 5.0) * 0.45 * there;
+        for (int i = 0; i < 2; i++) {
+          float dl = length(g.xz - vec2(i == 0 ? -1.95 : 1.95, -2.75));
+          water += warmL * exp(-dl * dl * 0.35) * 0.16 * lit;
+        }
+        col = mix(water, lakeView(normalize(vec3(d.x, 0.004, d.z)), s), smoothstep(60.0, 400.0, tg));
+      }
+      zb = tg;
+    }
+    // Two posts at the jetty's end, and a lantern on each from the second stage.
+    vec3 nb;
+    for (int i = 0; i < 2; i++) {
+      float x = i == 0 ? -1.95 : 1.95;
+      float t = post(o, d, vec2(x, -2.75), 0.07, 1.2, nb);
+      if (t > 0.0 && t < zb) { zb = t; col = vec3(0.17, 0.15, 0.15) * (0.6 + 0.4 * max(0.0, 0.7 + 0.3 * nb.x)) * hour + warmL * 0.14 * lit; }
+      vec3 to = vec3(x, 1.42, -2.75) - o;
+      float al = dot(to, d);
+      vec3 off = to - d * al;
+      if (al > 0.0 && al < zb + 2.0) {
+        col = mix(col, vec3(1.0, 0.86, 0.56), (1.0 - smoothstep(0.1, 0.12, length(off * vec3(1.0, 0.75, 1.0)))) * lit);
+        col += warmL * exp(-dot(off, off) * 7.0) * 0.5 * lit;
+      }
+    }
+    // Rain in the air on the first evening; then mist lying on the water; then nothing at all.
+    col += vec3(0.7, 0.74, 0.84) * specks(uv * vec2(1.0, 0.22), 14.0, vec2(uTime * 0.04, uTime * 1.5), 0.035, 2.0) * rain * 0.4;
+    float lying = smoothstep(0.2, 0.9, s) * (1.0 - smoothstep(1.2, 2.2, s)) + rain * 0.4;
+    col = mix(col, vec3(0.74, 0.76, 0.84), lying * exp(-abs(el + 0.012) * 18.0) * smoothstep(8.0, 20.0, min(zb, 80.0)) * 0.5);
   }
 `

@@ -5,7 +5,7 @@ import { THEMES as AURAS, SKETCH_AURAS, themeById } from '@/visual/aura/themes'
 import { SCENES, SKETCH_PLACES, SKETCH_STAGES, sceneById, scenesOn } from '@/visual/scenes'
 import { STYLES } from '@/visual/styles'
 import { UNIVERSES, UNIVERSE_IDS } from '@/theme/themes'
-import { LAB, SKETCHES, STAGES, STAGE_RULES, TODAY } from './universes'
+import { IDEAS, LAB, SKETCHES, STAGES, STAGE_RULES, TODAY, labById } from './universes'
 
 const root = resolve(__dirname, '../../..')
 
@@ -67,6 +67,39 @@ describe('the universes being sketched', () => {
   it('are described by what they are like, never by a kind of athlete', () => {
     const labels = /\b(achiever|competitor|explorer|socialis|introvert|extrovert|type of athlete|personality|motivat)/i
     for (const u of LAB) expect(labels.test([u.name, u.line, ...u.qualities, ...u.stages.flatMap((s) => [s.name, s.moment, s.telling])].join(' ')), u.id).toBe(false)
+  })
+
+  it('each say why they are there: a reason for training, never a kind of person', () => {
+    // A reason is anyone's to have. Who has it more often, on average, is for the owner to know and not for the app to say.
+    const who = /\b(men|man|women|woman|male|female|boys?|girls?|masculine|feminine|guys?|ladies|older people|the young|beginners?)\b/i
+    const kinds = /\b(achiever|competitor|explorer|socialis|introvert|extrovert|type of athlete|personality)/i
+    for (const u of [...LAB, ...IDEAS]) {
+      const w = 'why' in u ? u.why : u
+      expect(w.says, u.id).toHaveLength(3)
+      for (const line of [w.idea, ...w.says, w.gives, w.known]) expect(line.length, `${u.id}: ${line}`).toBeGreaterThan(10)
+      // What someone says is theirs: in the first person.
+      for (const line of w.says) expect(/\b(I|my|me)\b/.test(line), `${u.id}: ${line}`).toBe(true)
+      const told = [w.idea, ...w.says, w.gives].join(' ')
+      expect(who.test(told), u.id).toBe(false)
+      expect(kinds.test([told, w.known].join(' ')), u.id).toBe(false)
+    }
+    // No two are made around the same idea.
+    const all = [...LAB.map((u) => u.why.idea), ...IDEAS.map((i) => i.idea)]
+    expect(new Set(all).size).toBe(all.length)
+  })
+
+  it('lists the ideas nothing is built for in words only', () => {
+    const names = new Set([...LAB.map((u) => u.name), ...LAB.map((u) => u.id)])
+    for (const i of IDEAS) {
+      expect(names.has(i.name) || names.has(i.id), i.id).toBe(false)
+      expect(i.world.length, i.id).toBeGreaterThan(40)
+      for (const c of i.colours) expect(c, i.id).toMatch(/^#[0-9a-f]{6}$/)
+      if (i.near) expect(labById[i.near], `${i.id}: near ${i.near}`).toBeDefined()
+      // Nothing is drawn for one: no Aura, no place, no look carries its id.
+      expect(SKETCH_AURAS.some((a) => a.id.startsWith(i.id.slice(0, 3) + '-')), i.id).toBe(false)
+      expect(SKETCH_PLACES.some((p) => p.id.startsWith(i.id)), i.id).toBe(false)
+    }
+    expect(new Set(IDEAS.map((i) => i.id)).size).toBe(IDEAS.length)
   })
 
   it('are read by nothing in the scoring', () => {

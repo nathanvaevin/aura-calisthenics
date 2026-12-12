@@ -555,6 +555,74 @@ export const SKETCH_AURAS: AuraTheme[] = [
     motes: { level: 1.4, count: 260, rise: 0.6, size: 0.9, swirl: 0.6, twinkle: 1.1 },
     streams: { level: 1, count: 20, height: 1.4 }, rings: { level: 1.1, dashes: 0, spin: 0.15 }, sparks: { count: 120, speed: 1.1 },
   }),
+
+  // ── The Flow (added 2026-12-12): water and air that move, and never in a straight line. Sea-glass, white, a deep blue. ──
+  theme('flo-0', 'Trickle', 'A thin thread of light, finding its way.', ['#bff3ea', '#6fd6d0', '#ffffff', '#5a9cff'], {
+    act: { sign: 'pulse', manner: 0, with: ['motes'] },
+    breath: 0.2, flow: 1.0, body: 0.4,
+    shell: { level: 0.7, reach: 0.8, flame: 0.15 }, halo: { level: 0.6, size: 0.9 },
+    rays: { level: 0, from: 1 }, ribbons: { level: 0.6, from: 0.1, count: 3, turns: 1.1, width: 0.05, speed: 0.8, spread: 0.9, ripple: 0.9 },
+    motes: { level: 0.7, count: 100, rise: 0.12, size: 0.7, swirl: 1.4, twinkle: 0.5 },
+    streams: { level: 0, from: 1 }, rings: { level: 0.5, dashes: 0, spin: 0.2 }, sparks: { level: 0, from: 1 },
+  }),
+  theme('flo-1', 'Current', 'It has a direction now, and it takes you with it.', ['#8fe8e0', '#3fc6d8', '#ffffff', '#4a8cff'], {
+    act: { sign: 'aurora', manner: 0, with: ['streams', 'motes'] },
+    breath: 0.22, flow: 1.4, body: 0.6,
+    shell: { level: 0.9, reach: 1.1, flame: 0.3 }, halo: { level: 0.8, size: 1.0 },
+    rays: { level: 0, from: 1 }, ribbons: { level: 1, from: 0.1, count: 6, turns: 1.3, width: 0.09, speed: 1.2, spread: 1.0, ripple: 1.1 },
+    motes: { level: 1, count: 150, rise: 0.2, size: 0.8, swirl: 1.8, twinkle: 0.6 },
+    streams: { level: 0.6, count: 12, height: 1.0 }, rings: { level: 0.7, dashes: 0, spin: 0.35 }, sparks: { level: 0, from: 1 },
+  }),
+  theme('flo-2', 'Tide', 'Wide and unhurried: in and out, like breath.', ['#7fe0f0', '#2fa8e0', '#eafcff', '#6a7cff', '#bff3ea'], {
+    act: { sign: 'wheel', manner: 0, with: ['rings', 'motes'] },
+    breath: 0.3, flow: 1.5, body: 0.6,
+    shell: { level: 0.9, reach: 1.1, flame: 0.3 }, halo: { level: 0.9, size: 1.15 },
+    rays: { level: 0, from: 1 }, ribbons: { level: 1.1, from: 0.1, count: 8, turns: 1.6, width: 0.09, speed: 1.3, spread: 1.2, ripple: 1.3 },
+    motes: { level: 1.1, count: 200, rise: 0.22, size: 0.9, swirl: 2.2, twinkle: 0.7 },
+    streams: { level: 0.7, count: 14, height: 1.1 }, rings: { level: 1.1, dashes: 0, spin: 0.45 }, sparks: { level: 0.3, count: 40, speed: 0.6 },
+  }),
+  theme('flo-3', 'Open water', 'Nothing in its way. Everything moves together.', ['#a8f0f5', '#3fc8ec', '#eafcff', '#7a8cff', '#ffd9c2'], {
+    act: { sign: 'galaxy', manner: 1, with: ['streams', 'rings', 'motes'] },
+    breath: 0.28, flow: 1.7, body: 0.7,
+    shell: { level: 1, reach: 1.25, flame: 0.35 }, halo: { level: 1.1, size: 1.3 },
+    rays: { level: 0.3, from: 0.5, count: 8, sharp: 2 }, ribbons: { level: 1.3, from: 0.1, count: 11, turns: 2.0, width: 0.11, speed: 1.5, spread: 1.3, ripple: 1.5 },
+    motes: { level: 1.3, count: 260, rise: 0.26, size: 0.9, swirl: 2.6, twinkle: 0.9 },
+    streams: { level: 0.9, count: 18, height: 1.3 }, rings: { level: 1.2, dashes: 0, spin: 0.5 }, sparks: { level: 0.4, count: 60, speed: 0.7 },
+  }),
+
+  // ── The Stillness (added 2026-12-12): light that hardly moves. Indigo, moon white, one warm lantern. ──
+  theme('sti-0', 'Breath', 'Hardly there. One slow breath of light.', ['#cfd6ff', '#8f9ce8', '#ffffff', '#ffe2b0'], {
+    act: { sign: 'sphere', manner: 0, with: ['motes'] },
+    breath: 0.08, flow: 0.25, body: 0.35,
+    shell: { level: 0.6, reach: 0.6, flame: 0 }, halo: { level: 0.7, size: 1.0 },
+    rays: { level: 0, from: 1 }, ribbons: { level: 0, from: 1 },
+    motes: { level: 0.6, count: 80, rise: 0.03, size: 0.9, swirl: 0.15, twinkle: 0.4 },
+    streams: { level: 0, from: 1 }, rings: { level: 0.5, dashes: 0, spin: 0.02 }, sparks: { level: 0, from: 1 },
+  }),
+  theme('sti-1', 'Lantern', 'A small warm light that does not flicker.', ['#ffe2b0', '#ffb86a', '#fff6e2', '#8f9ce8'], {
+    act: { sign: 'hearth', manner: 0, with: ['motes'] },
+    breath: 0.09, flow: 0.3, body: 0.5,
+    shell: { level: 0.8, reach: 0.75, flame: 0.05 }, halo: { level: 1, size: 1.1 },
+    rays: { level: 0, from: 1 }, ribbons: { level: 0, from: 1 },
+    motes: { level: 0.9, count: 110, rise: 0.04, size: 1.0, swirl: 0.2, twinkle: 0.5 },
+    streams: { level: 0, from: 1 }, rings: { level: 0.8, dashes: 0, spin: 0.03 }, sparks: { level: 0, from: 1 },
+  }),
+  theme('sti-2', 'Moonlit', 'Cool silver, lying still on everything.', ['#e6ecff', '#a8b8ff', '#ffffff', '#6a70d8', '#ffe2b0'], {
+    act: { sign: 'solstice', manner: 0, with: ['rings', 'motes'] },
+    breath: 0.09, flow: 0.3, body: 0.75,
+    shell: { level: 1, reach: 0.9, flame: 0 }, halo: { level: 1.3, size: 1.25 },
+    rays: { level: 0.35, from: 0.5, count: 6, sharp: 9 }, ribbons: { level: 0, from: 1 },
+    motes: { level: 1, count: 150, rise: 0.04, size: 0.8, swirl: 0.2, twinkle: 0.8 },
+    streams: { level: 0, from: 1 }, rings: { level: 1.1, dashes: 0, spin: 0.03 }, sparks: { level: 0, from: 1 },
+  }),
+  theme('sti-3', 'Still water', 'So quiet it holds the whole sky.', ['#ffffff', '#c2ccff', '#8f9cf0', '#ffe9c2', '#e6ecff'], {
+    act: { sign: 'eclipse', manner: 0, with: ['rings', 'motes', 'rays'] },
+    breath: 0.07, flow: 0.25, body: 1,
+    shell: { level: 1.1, reach: 1.0, flame: 0 }, halo: { level: 1.5, size: 1.45 },
+    rays: { level: 0.6, from: 0.3, count: 8, sharp: 10 }, ribbons: { level: 0, from: 1 },
+    motes: { level: 1.2, count: 220, rise: 0.03, size: 0.7, swirl: 0.15, twinkle: 1.1 },
+    streams: { level: 0, from: 1 }, rings: { level: 1.4, dashes: 0, spin: 0.02 }, sparks: { level: 0, from: 1 },
+  }),
 ]
 
 export const themeById = Object.fromEntries([...THEMES, ...SKETCH_AURAS].map((t) => [t.id, t])) as Record<string, AuraTheme>

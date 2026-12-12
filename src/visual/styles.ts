@@ -91,6 +91,10 @@ export const STYLES: Record<UniverseId, CharacterStyle> = {
       frontier: { cloth: '#22344a', roughness: 0.6, metalness: 0.12, rim: 0.3, rimColour: '#8fe0d8' },
       // Obsidian: dark glass, with the fire on its edge and in its hair.
       phoenix: { cloth: '#1a1012', roughness: 0.3, metalness: 0.5, rim: 0.75, rimColour: '#ff8a4a', hairGlow: true },
+      // Two more, added 2026-12-12. Wet stone: smooth and a little glossy, a sea-light on its edge.
+      flow: { cloth: '#16343c', roughness: 0.34, metalness: 0.18, rim: 0.5, rimColour: '#9ff0e6' },
+      // Porcelain by moonlight: pale, soft, hardly any shine, a cool edge.
+      stillness: { cloth: '#23264a', roughness: 0.7, metalness: 0.04, rim: 0.34, rimColour: '#cfd6ff' },
     },
   },
   // Storm dark, lit from behind by fire: flat colour, a warm shade and black in the deepest shadow.

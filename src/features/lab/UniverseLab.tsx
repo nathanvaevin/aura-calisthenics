@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { Navigate, useNavigate } from 'react-router'
 import { AnimatePresence, motion } from 'motion/react'
-import { ArrowLeft, ArrowRight, BookOpen, Check, ChevronDown, Dumbbell, Milestone, Mountain, Network, PersonStanding, RotateCcw, Shirt, Sparkles, type LucideIcon } from 'lucide-react'
+import { ArrowLeft, ArrowRight, BookOpen, Check, ChevronDown, Dumbbell, Lightbulb, Milestone, Mountain, Network, PersonStanding, RotateCcw, Shirt, Sparkles, type LucideIcon } from 'lucide-react'
 import type { DisciplineId } from '@/domain/types'
 import { DISCIPLINES, disciplineById, exerciseById } from '@/domain/catalog'
 import { worldOf, worldState } from '@/domain/world'
@@ -13,7 +13,7 @@ import { THEMES } from '@/theme/themes'
 import { useStanding } from '@/theme/useTheme'
 import { SkillSheet } from '@/features/tree/SkillSheet'
 import { Stage3D } from '@/ui/Stage3D'
-import { useWide } from '@/ui/primitives'
+import { Sheet, useWide } from '@/ui/primitives'
 import { lockScroll } from '@/ui/scrollLock'
 import { notch } from '@/lib/sound'
 import type { DemoHandle } from '@/visual/Demo'
@@ -21,7 +21,7 @@ import type { PerformerSpec } from '@/visual/player'
 import { isCurrentRevision } from '@/visual/revisions'
 import { sceneById, scenesOn, stageKeyOf } from '@/visual/scenes'
 import { cx } from '@/lib/format'
-import { LAB, SKETCHES, STAGES, labById, type LabUniverse } from './universes'
+import { IDEAS, LAB, SKETCHES, STAGES, labById, nameOf, type LabUniverse, type LabWhy } from './universes'
 
 const World3D = lazy(() => import('@/visual/world/World3D'))
 
@@ -34,10 +34,13 @@ const LEVELS = [0.3, 0.4, 0.5, 0.62]
 const TRAINS = ['freestanding-hs', 'l-sit', 'pull-up', 'squat']
 
 /**
- * The universe lab: the owner's alone (the third brief of the Master Pack, 2026-12-08). Four universes sketched far
+ * The universe lab: the owner's alone (the third brief of the Master Pack, 2026-12-08). Six universes sketched far
  * enough to be judged, and the four that exist beside them: a character in its place, its Aura, what it wears, the
  * skill tree as that universe's world, its words. A journey of four stages shows how a universe changes as an
  * athlete progresses, and its parts can be taken from different universes to see how they combine.
+ *
+ * Every universe says why it is there (the Why button: the reason for training it is made around), and the reasons
+ * no universe is made around yet are listed beside them as ideas, in words only (the owner's request, 2026-12-12).
  *
  * It previews. Nothing chosen here is saved, nothing here is with athletes, and nothing here is read by scoring:
  * the rule for reaching a stage is one the scoring already answers, the same in every universe.
@@ -70,6 +73,10 @@ export default function UniverseLab() {
   const [moment, setMoment] = useState<number | null>(null)
   const [discipline, setDiscipline] = useState<DisciplineId>('handstand')
   const [sheet, setSheet] = useState<string | null>(null)
+  /** The reason behind the universe being looked at; and the ideas nothing is built for, with the one that is open. */
+  const [why, setWhy] = useState(false)
+  const [ideas, setIdeas] = useState(false)
+  const [idea, setIdea] = useState<string | null>(null)
   const handle = useRef<DemoHandle | null>(null)
 
   const u = labById[id]
@@ -295,16 +302,17 @@ export default function UniverseLab() {
           <div className="flex items-center gap-3 px-4 pt-3 lg:px-6 lg:pt-5">
             <button aria-label="Back" onClick={() => navigate(-1)} className={cx(round, 'w-10')}><ArrowLeft size={17} /></button>
             <div className="min-w-0 flex-1">
-              <div className="truncate font-mono text-[10px] tracking-[0.16em] text-white/65 uppercase">Universe lab · {sketch ? 'a sketch' : u.season ? 'a season' : 'with athletes'}</div>
+              <div className="truncate font-mono text-[10px] tracking-[0.16em] text-white/65 uppercase">{sketch ? 'A sketch' : u.season ? 'A season' : 'With athletes'} · universe lab</div>
               <motion.div key={id} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="display truncate text-[24px] leading-tight lg:text-[30px]" data-lab-name>{u.name}</motion.div>
             </div>
+            <button onClick={() => pick(() => setWhy(true))} data-why className={cx(round, 'px-3.5 text-[12px] font-medium')} title="Why this universe is there">Why</button>
             {!inWorld && move && (
               <button onClick={() => pick(() => setTraining(!training))} aria-pressed={training} data-train className={cx(round, 'gap-1.5 px-3 text-[12px] font-medium')} title={training ? 'Stand at ease' : `Train here: ${exerciseById[move.exerciseId]?.name ?? ''}`}>
                 {training ? <PersonStanding size={15} /> : <Dumbbell size={15} />}{training ? 'Stand' : 'Train'}
               </button>
             )}
           </div>
-          {/* Which universe: the four being sketched, then the four there are. */}
+          {/* Which universe: those being sketched, then the four there are, then the ideas nothing is built for. */}
           <div className="no-scrollbar pointer-events-auto mt-2.5 flex items-center gap-1.5 overflow-x-auto px-4 pb-2 lg:flex-wrap lg:px-6" role="tablist" aria-label="Universe" data-universes>
             {LAB.map((x, i) => (
               <span key={x.id} className="flex shrink-0 items-center gap-1.5">
@@ -312,6 +320,7 @@ export default function UniverseLab() {
                 <button role="tab" aria-selected={id === x.id} data-universe={x.id} onClick={() => choose(x.id)} className={cx('pressable rounded-full border px-3 py-1.5 text-[12px] font-medium backdrop-blur-md', id === x.id ? 'border-white bg-white text-black' : 'border-white/20 bg-black/35 text-white/85')}>{x.name.replace('The ', '')}</button>
               </span>
             ))}
+            <button onClick={() => pick(() => setIdeas(true))} data-ideas className="pressable ml-1 flex shrink-0 items-center gap-1.5 rounded-full border border-dashed border-white/35 bg-black/35 px-3 py-1.5 text-[12px] font-medium text-white/85 backdrop-blur-md"><Lightbulb size={13} />{IDEAS.length} more ideas</button>
           </div>
         </div>
 
@@ -368,6 +377,68 @@ export default function UniverseLab() {
       </div>
 
       <SkillSheet skillId={sheet} onClose={() => setSheet(null)} onOpenSkill={setSheet} />
+
+      <Sheet open={why} onClose={() => setWhy(false)} eyebrow={`Why · ${sketch ? 'a sketch' : u.season ? 'a season' : 'with athletes'}`} title={u.name}>
+        <div data-why-sheet={id}>
+          <Reason why={u.why} />
+          <div className="mt-5 flex flex-wrap gap-1.5">{u.qualities.map((q) => <span key={q} className="rounded-full border border-line px-2.5 py-1 text-[11.5px] text-ink-2">{q}</span>)}</div>
+        </div>
+      </Sheet>
+
+      <Sheet open={ideas} onClose={() => setIdeas(false)} eyebrow="Words only · nothing built" title={`${IDEAS.length} more ideas`}>
+        <p className="text-[13px] leading-relaxed text-ink-2">Reasons for training that no universe is made around yet. Touch one to read it; tell me which to sketch.</p>
+        <div className="mt-4 flex flex-col gap-2" data-idea-list>
+          {IDEAS.map((x) => {
+            const on = idea === x.id
+            return (
+              <div key={x.id} className={cx('overflow-hidden rounded-[18px] border', on ? 'border-line-strong bg-surface-2' : 'border-line bg-surface/70')} data-idea={x.id}>
+                <button aria-expanded={on} onClick={() => pick(() => setIdea(on ? null : x.id))} className="pressable flex w-full items-center gap-3 p-3 text-left">
+                  <span className="h-11 w-11 shrink-0 rounded-[14px]" style={{ background: `linear-gradient(150deg, ${x.colours[0]} 10%, ${x.colours[1]} 78%)` }} />
+                  <span className="min-w-0 flex-1">
+                    <span className="display block truncate text-[19px] leading-tight">{x.name}</span>
+                    <span className="block truncate text-[12px] text-ink-2">{x.line}</span>
+                  </span>
+                  <ChevronDown size={17} className={cx('shrink-0 text-ink-3 transition-transform', on && 'rotate-180')} />
+                </button>
+                {on && (
+                  <div className="px-3.5 pb-4">
+                    <Reason why={x} />
+                    <Part label="Its world could be">{x.world}</Part>
+                    <div className="mt-4 flex flex-wrap items-center gap-1.5">
+                      {x.qualities.map((q) => <span key={q} className="rounded-full border border-line px-2.5 py-1 text-[11.5px] text-ink-2">{q}</span>)}
+                      {x.near && <span className="ml-1 text-[11.5px] text-ink-3">Nearest today: {nameOf(x.near)}</span>}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )
+          })}
+        </div>
+      </Sheet>
     </div>
   )
 }
+
+function Part({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="mt-4">
+      <div className="font-mono text-[10px] tracking-[0.12em] text-ink-3 uppercase">{label}</div>
+      <div className="mt-1 text-[13.5px] leading-relaxed text-ink-2">{children}</div>
+    </div>
+  )
+}
+
+/** The reason a universe is made around: the idea, how someone might say it, what the universe gives back, what is known. */
+function Reason({ why }: { why: LabWhy }) {
+  return (
+    <div>
+      <p className="display text-[20px] leading-[1.22] text-ink" data-why-idea>{why.idea}</p>
+      <Part label="Someone who chooses it might say">
+        <ul className="flex flex-col gap-1">{why.says.map((line) => <li key={line} className="text-ink">“{line}”</li>)}</ul>
+      </Part>
+      <Part label="What it gives back">{why.gives}</Part>
+      <Part label="What is known">{why.known}</Part>
+    </div>
+  )
+}
+

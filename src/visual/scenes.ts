@@ -294,7 +294,7 @@ function lightBetween(a: Required<Pick<Light, 'backdrop' | 'key' | 'rims' | 'fil
 }
 
 /**
- * The places of the four universes being sketched (VISUALS.md §17, `sketchPlaces.ts`). Each is one place that changes
+ * The places of the universes being sketched (four, and two more since 2026-12-12) (VISUALS.md §17, `sketchPlaces.ts`). Each is one place that changes
  * with how far its athlete has come, in four stages (`Backdrop.progress`); its light changes with it, so each stage
  * is a scene of its own here, `grove@2`, sharing the painting. For the owner to judge: they belong to no stage
  * (`on` is empty), so no athlete is offered one.
@@ -320,6 +320,17 @@ const SKETCHED: { id: string; name: string; line: string; paint: number; swatch:
     id: 'ashfield', name: 'The ashfield', line: 'Ground a fire has been over. It greens again, and the great tree comes back into leaf.', paint: 25, swatch: ['#ff8a3c', '#231a1c'],
     first: { backdrop: '#120a0a', key: { colour: '#ffe6d6', power: 1.5, from: [1.8, 4.0, 3.0] }, rims: [{ colour: '#ff5a22', power: 2.3 }, { colour: '#ff8a4a', power: 1.2 }], fill: { sky: '#8a7a80', ground: '#4a1c10', power: 0.3 }, floor: { colour: '#ff6a2a', shadow: 0.5, wash: 0.7 } },
     last: { backdrop: '#5a2e34', key: { colour: '#fff0dc', power: 2.1, from: [1.8, 4.0, 3.0] }, rims: [{ colour: '#ffb04a', power: 3.0 }, { colour: '#ffd9a0', power: 2.0 }], fill: { sky: '#ffd0c0', ground: '#4a4a20', power: 0.5 }, floor: { colour: '#ffb86a', shadow: 0.46, wash: 0.8 } },
+  },
+  // Two more, added 2026-12-12 at the owner's word (Flow; and Peace, under the working name The Stillness).
+  {
+    id: 'river', name: 'The river', line: 'Smooth rock and a thread of water. It finds its course, widens, and runs down to the sea.', paint: 26, swatch: ['#8fe8e0', '#1f4a5c'],
+    first: { backdrop: '#1c2a34', key: { colour: '#e6f2f6', power: 1.6, from: [1.8, 4.0, 3.0] }, rims: [{ colour: '#a8d8e0', power: 1.5 }, { colour: '#cfe6f0', power: 1.0 }], fill: { sky: '#cfe0e6', ground: '#3a3a34', power: 0.5 }, floor: { colour: '#a8d0d8', shadow: 0.38, wash: 0.45 } },
+    last: { backdrop: '#2f6a80', key: { colour: '#fff6e6', power: 2.1, from: [1.8, 4.0, 3.0] }, rims: [{ colour: '#7ff0e6', power: 2.6 }, { colour: '#ffe2c0', power: 1.8 }], fill: { sky: '#d6f6ff', ground: '#4a5a52', power: 0.56 }, floor: { colour: '#9ff0e6', shadow: 0.42, wash: 0.8 } },
+  },
+  {
+    id: 'lake', name: 'The lake', line: 'A jetty on wide water. The rain stops, the mist lifts, and at last the water holds the whole night sky.', paint: 27, swatch: ['#c2ccff', '#15173a'],
+    first: { backdrop: '#2a2e40', key: { colour: '#e2e6f2', power: 1.5, from: [1.8, 4.0, 3.0] }, rims: [{ colour: '#aab2d0', power: 1.2 }, { colour: '#c9cfe6', power: 0.9 }], fill: { sky: '#c2c8dc', ground: '#2c2e3c', power: 0.56 }, floor: { colour: '#aab2d0', shadow: 0.34, wash: 0.4 } },
+    last: { backdrop: '#0d0f2c', key: { colour: '#eef0ff', power: 1.7, from: [1.8, 4.0, 3.0] }, rims: [{ colour: '#b8c2ff', power: 2.3 }, { colour: '#ffcf8a', power: 1.5 }], fill: { sky: '#9aa4e8', ground: '#2a2440', power: 0.42 }, floor: { colour: '#c2ccff', shadow: 0.42, wash: 0.7 } },
   },
 ]
 export const SKETCH_PLACES: SceneDef[] = SKETCHED.flatMap((p) => Array.from({ length: SKETCH_STAGES }, (_, n) => ({
