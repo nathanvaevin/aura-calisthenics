@@ -36,6 +36,11 @@ VITE_BASE="$BASE" npm run build
 # Any path GitHub Pages does not know is answered with the app itself, so a
 # reload on /train or /coach opens the app instead of an error page.
 cp dist/index.html dist/404.html
+# The research link (…/why) is a page of its own: it answers as a page, not as "not found", and a link that is
+# passed on shows what it is.
+mkdir -p dist/why
+sed -e 's|<title>Aura</title>|<title>The Why Behind Movement · Aurathletics</title><meta property="og:title" content="The Why Behind Movement" /><meta property="og:description" content="Why do you train? Five minutes, and you step into the worlds Aurathletics is sketching." /><meta property="og:image" content="https://'"$DOMAIN"'/research/flow-female.jpg" />|' dist/index.html > dist/why/index.html
+grep -q 'The Why Behind Movement' dist/why/index.html || { echo "The research page was not made. Stopping." >&2; exit 1; }
 touch dist/.nojekyll
 echo "$DOMAIN" > dist/CNAME
 

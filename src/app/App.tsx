@@ -44,6 +44,10 @@ const CharacterPage = lazy(() => import('@/features/personalize/CharacterPage'))
 const LabWorld = lazy(() => import('@/features/world/LabWorld'))
 const LabTry = lazy(() => import('@/features/world/LabWorld').then((m) => ({ default: m.LabTry })))
 const UniverseLab = lazy(() => import('@/features/lab/UniverseLab'))
+// The research experience (VISUALS.md §18): opened by a link, with or without an account. What the owner alone sees of it.
+const Why = lazy(() => import('@/features/research/Why'))
+const Responses = lazy(() => import('@/features/research/Responses'))
+const Known = lazy(() => import('@/features/lab/KnownPage'))
 
 function ScrollReset() {
   const { pathname } = useLocation()
@@ -95,7 +99,8 @@ export function App() {
   const location = useLocation()
   // An official assessment looks and reads the same for everyone: the original Aura, whatever the athlete chose.
   // Its last screen is the athlete's own again: the assessment is over, and it hands them back.
-  const official = (location.pathname.startsWith('/assess/') && !location.pathname.endsWith('/done')) || !!readLink(location.hash)
+  const research = /^\/why\/?$/.test(location.pathname)
+  const official = (location.pathname.startsWith('/assess/') && !location.pathname.endsWith('/done')) || !!readLink(location.hash) || research
   const theme = official ? STANDARD_THEME : own
 
   // Painted again on every page: a screen that showed another theme (Personalize, while one is looked at) puts its own
@@ -153,6 +158,9 @@ export function App() {
     )
   }
 
+  // The research experience is for anyone with the link: it waits for no account and asks for none.
+  if (research) return <ThemeContext value={STANDARD_THEME}><Suspense fallback={null}><Why /></Suspense></ThemeContext>
+
   // With accounts: wait for the browser to say who is signed in, then for
   // their data. A device that already holds it opens straight away, online or not.
   if (auth === 'loading' && !cloudUid) return <Splash />
@@ -174,6 +182,8 @@ export function App() {
           <Route path="/lab/world" element={<Suspense fallback={null}><LabWorld /></Suspense>} />
           <Route path="/lab/try/:skillId" element={<Suspense fallback={null}><LabTry /></Suspense>} />
           <Route path="/lab/universes" element={<Suspense fallback={null}><UniverseLab /></Suspense>} />
+          <Route path="/lab/research" element={<Suspense fallback={null}><Responses /></Suspense>} />
+          <Route path="/lab/known" element={<Suspense fallback={null}><Known /></Suspense>} />
           <Route path="/assess/:sessionId" element={<AssessHub />} />
           <Route path="/assess/:sessionId/station/:station" element={<StationRunner />} />
           <Route path="/assess/:sessionId/reveal" element={<Reveal />} />

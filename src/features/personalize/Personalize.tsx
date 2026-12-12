@@ -116,7 +116,7 @@ export default function Personalize() {
                 {/* The universes being sketched: a lab only the owner is shown, until he has judged them. */}
                 {admin && (
                   <button onClick={() => navigate('/lab/universes')} data-open-universes className="card pressable mt-3.5 flex w-full max-w-md items-center justify-between gap-3 p-4 text-left">
-                    <span><Eyebrow>Prototype · only you see this</Eyebrow><span className="mt-1 block text-[14px]">Open the universe lab: four being sketched, beside these</span></span>
+                    <span><Eyebrow>Prototype · only you see this</Eyebrow><span className="mt-1 block text-[14px]">Open the universe lab: the universes being sketched, beside these</span></span>
                     <ArrowRight size={16} className="shrink-0 text-ink-3" />
                   </button>
                 )}

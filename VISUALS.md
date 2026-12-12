@@ -498,3 +498,27 @@ The owner's third brief of the Master Pack (2026-12-08): four directions for a u
 **Seen.** Each place at its four stages at phone size; the lab walked through at phone size and wide, 13 checks (an athlete cannot open it; the journey; changing universe; an Aura and a place taken from another; kit; training; the skill world; voice; today's four; nothing saved). The Flow and The Stillness (2026-12-12): each at its four stages, kit, skill world, the Why of all ten and the ideas, 13 checks at phone size and wide; the first 13 again.
 
 **Honest limits.** Not run on a phone. Sketches: shapes by rule, as everywhere, and coarser than Winter's places. The kit is borrowed shapes. The skill world is the first world recoloured, not a world designed for the universe. No universe has its own theme tokens beyond type and accent, no poster, no tones, and its voice is three lines. None can be chosen by an athlete, and making one real is the work Winter was: its own garments, its full voice, a place or several, and the owner's look at each.
+
+## 18 · The universes in the research experience
+
+The owner's fourth brief of the Master Pack (2026-12-12): *The Why Behind Movement*, a research experience opened by a link (`/why`, `src/features/research/`; REGISTER F-215). It is the **one place outside the lab where a universe being sketched is shown to someone who is not the owner**, at his word, so that people can say what they prefer by looking and not by reading. Nothing else changes: a sketch is still on no stage, in no athlete's list, saved to nobody's look and read by no scoring.
+
+**What is shown.** Every entry of `SKETCHES` (`WORLDS` in `study.ts`), by its name, its line and its look. **Never its `why`**: the reasons someone trains are asked in their own words before any world is seen, so that what they choose can be compared with what they said, and not led by it (a test keeps `why` out of the participant's screens).
+
+**How.**
+
+| Step | What is seen | From |
+| --- | --- | --- |
+| Who shows you round | The two characters, as the Aura theme's posters | `public/themes/aura-*.jpg` |
+| Which worlds pull you in | Every world side by side: a still of it at its last stage, with the character chosen | `public/research/<world>-<character>.jpg` |
+| Inside each one chosen | The world itself on `Stage3D`: it grows through its four stages by itself (`progress`), the Aura bursts at each, the kit is put on as it is earned; it can be turned and activated. *Skill tree* shows the first world (§16) in that universe's look | `heroOf`, `World3D` with `skin` |
+| A world of one's own | The place and body of one world with the Aura of another, live | the lab's way of combining |
+
+**Stills** are taken from the worlds as the app draws them (`npm run research:stills`, with the app running; a developer's address `…/why?still=<world>&c=<character>` shows one world with nothing over it). They are pictures of what is drawn, for a gallery and for a device that cannot draw 3D: such a device is given the still in place of the live world, and the response records which was seen (`answers.seen`). A test fails while a world has no still, so run it after a universe is added or its place changes.
+
+**Shown the standard way**, like an assessment: Aura Dark, plain wording, whatever theme the visitor has. The worlds bring their own accent and type over the stage, as in the lab.
+
+**Before it is sent to anyone** the owner looks at it himself (`…/why?test`, marked as a test and not counted), since from the moment it is published the sketches are in front of participants.
+
+**Honest limits.** A sketch is a sketch: the kit is stand-in shapes, the skill world is the first world recoloured. The stills show one moment and one angle. On a phone that cannot draw 3D the worlds are judged from stills alone. The more worlds there are, the more there is to look through: five may be gone into.
+

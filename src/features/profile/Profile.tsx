@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router'
-import { ClipboardCheck, Pencil, ScanLine, Settings2, Trash2, X } from 'lucide-react'
+import { ChevronRight, ClipboardCheck, Pencil, ScanLine, Settings2, Trash2, X } from 'lucide-react'
 import type { DisciplineId, EquipmentId } from '@/domain/types'
 import { DISCIPLINE_IDS, EQUIPMENT, SKILLS, disciplineById, exerciseById, formatValue, skillById } from '@/domain/catalog'
 import { BANDS, isVerified } from '@/domain/scoring/config'
@@ -268,6 +268,23 @@ export function Profile() {
               </span>
               <span className="font-mono text-[10px] tracking-[0.12em] text-ink-3 uppercase">Admin</span>
             </button>
+          )}
+
+          {/* What is being worked out, for the owner alone: the universes, the research, and what is known. */}
+          {admin && (
+            <div className="card overflow-hidden" data-owner-lab>
+              <div className="flex items-center justify-between px-4 pt-3.5 pb-1"><span className="text-[15px] font-medium">Lab</span><span className="font-mono text-[10px] tracking-[0.12em] text-ink-3 uppercase">Only you</span></div>
+              {([
+                ['/lab/universes', 'Universe lab', 'The universes being sketched, beside the ones athletes have'],
+                ['/lab/research', 'The Why Behind Movement', 'The research link, who has finished, and each response'],
+                ['/lab/known', 'Why people train', 'What published research says, with its sources'],
+              ] as const).map(([to, name, line]) => (
+                <button key={to} onClick={() => navigate(to)} data-lab-link={to} className="pressable flex w-full items-center justify-between gap-4 border-t border-line/60 px-4 py-3 text-left first:border-t-0">
+                  <span><span className="block text-[14px]">{name}</span><span className="mt-0.5 block text-[12px] text-ink-3">{line}</span></span>
+                  <ChevronRight size={16} className="shrink-0 text-ink-3" />
+                </button>
+              ))}
+            </div>
           )}
 
           <button onClick={() => setSettingsOpen(true)} className="card pressable flex w-full items-center justify-between gap-4 p-4 text-left">

@@ -98,7 +98,7 @@ const EARLY = '00000000-0000-0000-0000-0000000000e1'
 const CHOSE = '00000000-0000-0000-0000-0000000000e2'
 console.log('Applying schema')
 await db.exec(PRELUDE)
-for (const file of ['0001_core.sql', '0002_storage.sql', '0003_evidence_observed.sql', '0004_assessments.sql', '0005_places.sql', '0006_live.sql', '0007_coach_access.sql', '0008_course_weeks_and_station_mode.sql', '0009_visual_content.sql', '0010_start_over.sql', '0011_personal_style.sql', '0012_ratings_open.sql', '0013_more_themes.sql', '0014_coach_sees_training.sql', '0015_block_name_and_unit.sql', '0016_block_complete.sql', '0017_course_link_switch.sql', '0018_winter.sql', '0019_personal_course.sql']) {
+for (const file of ['0001_core.sql', '0002_storage.sql', '0003_evidence_observed.sql', '0004_assessments.sql', '0005_places.sql', '0006_live.sql', '0007_coach_access.sql', '0008_course_weeks_and_station_mode.sql', '0009_visual_content.sql', '0010_start_over.sql', '0011_personal_style.sql', '0012_ratings_open.sql', '0013_more_themes.sql', '0014_coach_sees_training.sql', '0015_block_name_and_unit.sql', '0016_block_complete.sql', '0017_course_link_switch.sql', '0018_winter.sql', '0019_personal_course.sql', '0020_research.sql']) {
   // Two athletes from before ratings were opened: one who never chose, one who chose to keep them.
   if (file === '0012_ratings_open.sql') await db.exec(`insert into auth.users (id) values ('${EARLY}'), ('${CHOSE}'); insert into public.athlete_identity (athlete_id) values ('${EARLY}'); insert into public.athlete_identity (athlete_id, sharing_at) values ('${CHOSE}', now());`)
   await db.exec(read(`../supabase/migrations/${file}`))
@@ -591,6 +591,57 @@ await expectOk('a coach adds a student', TC, `insert into public.course_enrollme
 ;(await count(`select 1 from public.course_enrollments where course_id = '${tcourse}' and athlete_id = '${TO}' and plan is null`)) === 1 ? ok('…without a plan written for them') : bad('plan', 'a coach wrote a plan for a student')
 await expectDenied('a plan is a small document, nothing else', T2, `update public.course_enrollments set plan = '[1,2,3]' where course_id = '${tcourse}' and athlete_id = '${T2}';`)
 await expectOk('an athlete starts again', T2, `update public.course_enrollments set plan = jsonb_set(plan, '{round}', '2') where course_id = '${tcourse}' and athlete_id = '${T2}';`)
+
+// ── The Why Behind Movement: research answers, apart from training, written without an account (0020) ──
+console.log('\nResearch answers')
+await db.exec(read('../supabase/migrations/0020_research.sql'))
+ok('0020 applies a second time')
+const R1 = '00000000-0000-0000-0000-0000000000c1', R2 = '00000000-0000-0000-0000-0000000000c2', RP = '00000000-0000-0000-0000-0000000000c9'
+const RK = '00000000-0000-0000-0000-0000000000d1', RX = '00000000-0000-0000-0000-0000000000d2'
+const answer = (id: string, key: string, more: Record<string, unknown> = {}) => JSON.stringify({ id, key, participant: RP, study: 'why-1', consent: true, consentVersion: 'why-1 · 2026-12-12', step: 3, steps: 20, answers: { start: { text: 'A friend took me along' } }, picked: ['flow'], ranking: [], rejected: [], blend: null, source: 'test', seconds: 40, status: 'started', ...more }).replace(/'/g, "''")
+const call = (fn: string, body: string) => `select public.${fn}('${body}'::jsonb);`
+try {
+  await as(null, 'anon', () => db.exec(call('research_save', answer(R1, RK))))
+  ok('someone with no account saves what they have answered so far')
+} catch (e) { bad('research_save', (e as Error).message) }
+await expectDenied('nothing is stored without consent', null, call('research_save', answer(R2, RK, { consent: false })), 'anon')
+;(await count(`select 1 from public.research_responses`)) === 1 ? ok('…so there is one response, the one that agreed') : bad('research', 'a response without consent was stored')
+await expectDenied('another device cannot change it', null, call('research_save', answer(R1, RX, { answers: { start: { text: 'overwritten' } } })), 'anon')
+try {
+  await as(null, 'anon', () => db.exec(call('research_save', answer(R1, RK, { status: 'completed', step: 20, picked: ['flow', 'stillness'], ranking: ['stillness', 'flow'], rejected: ['arena'], blend: { place: 'stillness', aura: 'flow' }, answers: { start: { text: 'A friend took me along' }, often: { choice: '3-4' }, hard: { choices: ['time', 'energy'], text: 'Shift work' } }, seconds: 330 }))))
+  ok('the same device hands it in')
+} catch (e) { bad('research_save', (e as Error).message) }
+;(await count(`select 1 from public.research_responses where id = '${R1}' and status = 'completed' and submitted_at is not null and consent and consent_version = 'why-1 · 2026-12-12' and participant_id = '${RP}' and step = 20 and seconds = 330 and source = 'test'`)) === 1 ? ok('…kept with its participant, session, consent, completion and the moment it was handed in') : bad('research', 'the completed response is not stored as sent')
+;(await count(`select 1 from public.research_responses where id = '${R1}' and ranking = '{stillness,flow}' and picked = '{flow,stillness}' and rejected = '{arena}' and blend->>'place' = 'stillness' and answers->'hard'->'choices' ? 'energy' and answers->'often'->>'choice' = '3-4'`)) === 1 ? ok('…with its answers, what was chosen, the ranking and the combination, each in its own place') : bad('research', 'answers or choices were not stored in structure')
+await as(null, 'anon', () => db.exec(call('research_save', answer(R1, RK, { status: 'started', step: 5 })))).catch(() => undefined)
+;(await count(`select 1 from public.research_responses where id = '${R1}' and status = 'completed' and step = 20`)) === 1 ? ok('once handed in it stays handed in') : bad('research', 'a completed response went back to started')
+await expectDenied('a visitor cannot read responses', null, `select 1 from public.research_responses`, 'anon')
+await expectCount('an athlete cannot read responses', A, `select 1 from public.research_responses`, 0)
+await expectCount('a coach cannot read responses', C, `select 1 from public.research_responses`, 0)
+await expectCount('the admin reads them', ADM, `select 1 from public.research_responses`, 1)
+await expectDenied('nobody writes the table directly', A, `insert into public.research_responses (id, participant_id, study, write_key, consent, consent_version) values (gen_random_uuid(), gen_random_uuid(), 'why-1', gen_random_uuid(), true, 'x');`)
+await expectDenied('…or changes a response in it', A, `update public.research_responses set status = 'started';`)
+// Being invited is asked for apart from the answers, and only by the device that answered.
+await expectDenied('a contact needs a response of that device', null, call('research_contact', JSON.stringify({ id: R1, key: RX, invite: true, name: 'X', email: 'x@example.org' })), 'anon')
+try {
+  await as(null, 'anon', () => db.exec(call('research_contact', JSON.stringify({ id: R1, key: RK, invite: true, name: 'Sam', email: 'sam@example.org' }))))
+  ok('someone asks to be invited, with a name and an address')
+} catch (e) { bad('research_contact', (e as Error).message) }
+;(await count(`select 1 from public.research_contacts where participant_id = '${RP}' and name = 'Sam' and invite and athlete_id is null`)) === 1 ? ok('…kept apart from the answers, joined by the participant') : bad('research', 'the contact was not stored')
+;(await count(`select 1 from information_schema.columns where table_schema = 'public' and table_name = 'research_responses' and column_name in ('name', 'email', 'athlete_id')`)) === 0 ? ok('a response itself holds no name, address or account') : bad('research', 'a response holds identifying columns')
+try {
+  await as(A, 'authenticated', () => db.exec(call('research_contact', JSON.stringify({ id: R1, key: RK, invite: true, name: 'Sam', email: 'sam@example.org', account: true }))))
+  ;(await count(`select 1 from public.research_contacts where participant_id = '${RP}' and athlete_id = '${A}'`)) === 1 ? ok('signed in, they may say which account is theirs') : bad('research', 'the account was not linked')
+} catch (e) { bad('research_contact', (e as Error).message) }
+await expectCount('an athlete cannot read contacts', A, `select 1 from public.research_contacts`, 0)
+await expectCount('the admin reads them', ADM, `select 1 from public.research_contacts`, 1)
+;(await count(`select 1 from information_schema.columns where table_schema = 'public' and table_name in ('evidence', 'profiles', 'athlete_identity', 'workout_logs') and column_name like 'research%'`)) === 0 ? ok('nothing of it is written into a training record') : bad('research', 'a training table holds research data')
+try {
+  const gone = await as(null, 'anon', () => db.query<{ research_withdraw: boolean }>(call('research_withdraw', JSON.stringify({ id: R1, key: RX }))))
+  gone.rows[0].research_withdraw === false ? ok('another device cannot take a response back') : bad('research', 'a response was deleted with the wrong key')
+  await as(null, 'anon', () => db.exec(call('research_withdraw', JSON.stringify({ id: R1, key: RK }))))
+  ;(await count(`select 1 from public.research_responses`)) === 0 && (await count(`select 1 from public.research_contacts`)) === 0 ? ok('the participant takes their answers back, and their contact goes with them') : bad('research', 'withdrawing left something behind')
+} catch (e) { bad('research_withdraw', (e as Error).message) }
 
 console.log(`\n${passed} passed, ${failed} failed`)
 await db.close()
