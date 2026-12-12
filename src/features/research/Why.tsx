@@ -13,7 +13,7 @@ import type { PerformerSpec } from '@/visual/player'
 import { sceneById } from '@/visual/scenes'
 import type { LabUniverse } from '@/features/lab/universes'
 import { begin, flush, forget, keep, resume, send, withdraw, type Sent, type Session } from './session'
-import { CONSENT, FEELINGS, MINUTES, WORLDS, answered, pathOf, rankingOf, stillOf, worldById, type Answer, type Step } from './study'
+import { CONSENT, FEELINGS, MINUTES, WORLDS, answered, pathOf, rankingOf, shuffled, stillOf, worldById, type Answer, type Step } from './study'
 
 const World3D = lazy(() => import('@/visual/world/World3D'))
 
@@ -144,7 +144,7 @@ function Experience() {
           )}
           {step?.kind === 'guide' && <Guide step={step} value={session.answers.guide?.choice} onPick={(c) => move(at + 1, { answers: { ...now.current.answers, guide: { choice: c } } })} />}
           {step?.kind === 'pick' && (
-            <Pick step={step} picked={session.picked} onChange={(picked) => change({ picked, tapped: session.tapped.filter((id) => picked.includes(id)), blend: null })}
+            <Pick step={step} picked={session.picked} seed={session.id} onShown={(ids) => { if (session.answers.order?.choices?.join() !== ids.join()) answer('order', { choices: ids }) }} onChange={(picked) => change({ picked, tapped: session.tapped.filter((id) => picked.includes(id)), blend: null })}
               onNext={() => move(at + 1)} onNone={() => move(at + 1, { picked: [], tapped: [], blend: null })} />
           )}
           {step?.kind === 'explore' && (
@@ -297,8 +297,11 @@ function Still({ world, className }: { world: LabUniverse; className?: string })
   )
 }
 
-function Pick({ step, picked, onChange, onNext, onNone }: { step: Extract<Step, { kind: 'pick' }>; picked: string[]; onChange: (picked: string[]) => void; onNext: () => void; onNone: () => void }) {
+function Pick({ step, picked, seed, onShown, onChange, onNext, onNone }: { step: Extract<Step, { kind: 'pick' }>; picked: string[]; seed: string; onShown: (ids: string[]) => void; onChange: (picked: string[]) => void; onNext: () => void; onNone: () => void }) {
   const full = picked.length >= step.max
+  // In an order of this participant's own, which is kept with the answers: what stood first can be told from what was liked.
+  const worlds = useMemo(() => shuffled(seed), [seed])
+  useEffect(() => { onShown(worlds.map((w) => w.id)) }, [worlds]) // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <Page step={step} foot={(
       <div className="flex flex-col items-center gap-2">
@@ -307,7 +310,7 @@ function Pick({ step, picked, onChange, onNext, onNone }: { step: Extract<Step, 
       </div>
     )}>
       <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-3" role="group" aria-label={step.ask} data-worlds>
-        {WORLDS.map((w) => {
+        {worlds.map((w) => {
           const order = picked.indexOf(w.id), on = order >= 0
           return (
             <button key={w.id} aria-pressed={on} data-world={w.id} onClick={() => onChange(on ? picked.filter((id) => id !== w.id) : full ? picked : [...picked, w.id])} className={cx('pressable relative aspect-[3/4] overflow-hidden rounded-[18px] border text-left transition-opacity', on ? 'border-white' : 'border-line', !on && full && 'opacity-40')}>

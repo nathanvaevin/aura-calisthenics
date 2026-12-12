@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { begin, rowOf, type Session } from './session'
-import { CONSENT, CONSENT_VERSION, STEPS, STUDY, WORLDS, answered, pathOf, rankingOf, stepById } from './study'
+import { CONSENT, CONSENT_VERSION, STEPS, STUDY, WORLDS, answered, pathOf, rankingOf, shuffled, stepById } from './study'
 import { inWords } from './Responses'
 import { KNOWN, LIMITS } from '@/features/lab/known'
 
@@ -18,7 +18,8 @@ describe('The Why Behind Movement', () => {
       if ('options' in s) expect(new Set(s.options.map((o) => o.id)).size, s.id).toBe(s.options.length)
     }
     // Feelings about a world are kept as `feel.<world>`: no question may take that name.
-    expect(STEPS.some((s) => s.id.startsWith('feel') || s.id === 'seen')).toBe(false)
+    // …nor `seen` (live worlds or stills) or `order` (the order the worlds stood in).
+    expect(STEPS.some((s) => s.id.startsWith('feel') || s.id === 'seen' || s.id === 'order')).toBe(false)
   })
 
   it('asks why someone trains before it shows a world, and never shows the reason a world was made around', () => {
@@ -60,6 +61,16 @@ describe('The Why Behind Movement', () => {
       expect(w.kind, w.id).toBe('sketch')
       for (const who of ['male', 'female']) expect(existsSync(resolve(root, `public/research/${w.id}-${who}.jpg`)), `${w.id}-${who}.jpg: run npm run research:stills`).toBe(true)
     }
+  })
+
+  it('shows the worlds in an order of each participant’s own, the same each time they look', () => {
+    const a = shuffled('a-session').map((w) => w.id), b = shuffled('another-session').map((w) => w.id)
+    expect(shuffled('a-session').map((w) => w.id)).toEqual(a)
+    expect([...a].sort()).toEqual(WORLDS.map((w) => w.id).sort())
+    expect(a).not.toEqual(b)
+    // Over many participants no world keeps the first place.
+    const first = new Set(Array.from({ length: 200 }, (_, i) => shuffled(`session-${i}`)[0].id))
+    expect(first.size).toBe(WORLDS.length)
   })
 
   it('sends a response in structure: who, which session, consent, answers, choices, order, how far', () => {

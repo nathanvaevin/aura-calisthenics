@@ -149,7 +149,7 @@ export default function Responses() {
             {contactOf(open)?.email && <Line label="Asked to be invited">{contactOf(open)!.email}{contactOf(open)!.athlete_id ? ' · says which account is theirs' : ''}</Line>}
             {STEPS.filter((s) => s.kind === 'text' || s.kind === 'one' || s.kind === 'many').map((s) => inWords(s, open.answers[s.id]) && <Line key={s.id} label={s.ask}>{inWords(s, open.answers[s.id])}</Line>)}
             {open.answers.guide?.choice && <Line label="Shown round by">{open.answers.guide.choice === 'male' ? 'The male character' : 'The female character'}{open.answers.seen?.choice === 'stills' ? ' · saw stills, not the live worlds' : ''}</Line>}
-            <Line label="Worlds chosen">{open.picked.map(nameOf).join(', ') || 'None'}</Line>
+            <Line label="Worlds chosen">{open.picked.map(nameOf).join(', ') || 'None'}{open.answers.order?.choices?.length ? ` · shown first: ${open.answers.order.choices.slice(0, 3).map(nameOf).join(', ')}` : ''}</Line>
             {open.picked.map((id) => {
               const a = open.answers[`feel.${id}`]
               return a && <Line key={id} label={`Inside ${nameOf(id)}`}>{[FEELINGS.find((f) => f.id === a.choice)?.label, a.text].filter(Boolean).join(' · ')}</Line>

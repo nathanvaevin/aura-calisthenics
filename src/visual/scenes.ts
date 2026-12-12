@@ -294,7 +294,7 @@ function lightBetween(a: Required<Pick<Light, 'backdrop' | 'key' | 'rims' | 'fil
 }
 
 /**
- * The places of the universes being sketched (four, and two more since 2026-12-12) (VISUALS.md §17, `sketchPlaces.ts`). Each is one place that changes
+ * The places of the universes being sketched (four, then two and seven more on 2026-12-12) (VISUALS.md §17, `sketchPlaces.ts`). Each is one place that changes
  * with how far its athlete has come, in four stages (`Backdrop.progress`); its light changes with it, so each stage
  * is a scene of its own here, `grove@2`, sharing the painting. For the owner to judge: they belong to no stage
  * (`on` is empty), so no athlete is offered one.
@@ -331,6 +331,42 @@ const SKETCHED: { id: string; name: string; line: string; paint: number; swatch:
     id: 'lake', name: 'The lake', line: 'A jetty on wide water. The rain stops, the mist lifts, and at last the water holds the whole night sky.', paint: 27, swatch: ['#c2ccff', '#15173a'],
     first: { backdrop: '#2a2e40', key: { colour: '#e2e6f2', power: 1.5, from: [1.8, 4.0, 3.0] }, rims: [{ colour: '#aab2d0', power: 1.2 }, { colour: '#c9cfe6', power: 0.9 }], fill: { sky: '#c2c8dc', ground: '#2c2e3c', power: 0.56 }, floor: { colour: '#aab2d0', shadow: 0.34, wash: 0.4 } },
     last: { backdrop: '#0d0f2c', key: { colour: '#eef0ff', power: 1.7, from: [1.8, 4.0, 3.0] }, rims: [{ colour: '#b8c2ff', power: 2.3 }, { colour: '#ffcf8a', power: 1.5 }], fill: { sky: '#9aa4e8', ground: '#2a2440', power: 0.42 }, floor: { colour: '#c2ccff', shadow: 0.42, wash: 0.7 } },
+  },
+  // Seven more, the same day: the ideas the owner took up (all but The Evergreen).
+  {
+    id: 'park', name: 'The park', line: 'Bars in a park at dusk. The lamps come on one by one, people arrive, and at last the square is full of light.', paint: 28, swatch: ['#ffb45a', '#3a2a5a'], fire: { rim: 0, amount: 0.16 },
+    first: { backdrop: '#2a1c30', key: { colour: '#ffe2cf', power: 1.6, from: [1.8, 4.0, 3.0] }, rims: [{ colour: '#ff9a5a', power: 1.7 }, { colour: '#c9a6e0', power: 1.1 }], fill: { sky: '#c9a6c8', ground: '#3a2a2c', power: 0.44 }, floor: { colour: '#ff9a5c', shadow: 0.42, wash: 0.5 } },
+    last: { backdrop: '#120f24', key: { colour: '#ffe9cf', power: 1.8, from: [1.8, 4.0, 3.0] }, rims: [{ colour: '#ffb45a', power: 2.6 }, { colour: '#ffcf8a', power: 1.8 }], fill: { sky: '#8f86c8', ground: '#4a3020', power: 0.4 }, floor: { colour: '#ffb86a', shadow: 0.46, wash: 0.7 } },
+  },
+  {
+    id: 'hall', name: 'The hall', line: 'One lamp over a bare floor. The floor is marked out, the stands fill a few rows at a time, and at the last every light is on.', paint: 29, swatch: ['#ff5a4a', '#1a1420'],
+    first: { backdrop: '#07080c', key: { colour: '#fff4e2', power: 1.9, from: [0.4, 6.0, 1.0] }, rims: [{ colour: '#c9d0e6', power: 1.0 }, { colour: '#ff6a5a', power: 0.7 }], fill: { sky: '#8a90a8', ground: '#1c1c24', power: 0.24 }, floor: { colour: '#fff0d6', shadow: 0.52, wash: 0.55 } },
+    last: { backdrop: '#161820', key: { colour: '#ffffff', power: 2.2, from: [1.8, 4.0, 3.0] }, rims: [{ colour: '#ff5a4a', power: 2.6 }, { colour: '#f2f4ff', power: 2.2 }], fill: { sky: '#d6dcf0', ground: '#3a2426', power: 0.5 }, floor: { colour: '#ffd6cc', shadow: 0.44, wash: 0.7 } },
+  },
+  {
+    id: 'yard', name: 'The yard', line: 'A bare yard with one bar and a wall. It is painted a little more each stage, and given things to climb, swing from and jump off.', paint: 30, swatch: ['#ffd23f', '#2f7ad8'],
+    first: { backdrop: '#5a5d62', key: { colour: '#eef0f4', power: 1.5, from: [1.2, 5.0, 3.0] }, rims: [{ colour: '#dfe6f0', power: 1.2 }, { colour: '#c8ccd4', power: 0.8 }], fill: { sky: '#c4c9d2', ground: '#3a3a40', power: 0.6 }, floor: { colour: '#d8dce4', shadow: 0.4, wash: 0.4 } },
+    last: { backdrop: '#5a86b8', key: { colour: '#fff6e0', power: 2.3, from: [1.6, 5.0, 2.6] }, rims: [{ colour: '#ffd23f', power: 1.8 }, { colour: '#8fc4ff', power: 1.6 }], fill: { sky: '#bcd8f6', ground: '#5a4a3a', power: 0.7 }, floor: { colour: '#ffe9a8', shadow: 0.5, wash: 0.5 } },
+  },
+  {
+    id: 'spotlight', name: 'The spotlight', line: 'A room to practise in, with a mirror and a rail. Then a black floor and one lamp, a curtain, colour, and at the last a stage with every lamp moving.', paint: 31, swatch: ['#ff6ad0', '#241040'],
+    first: { backdrop: '#2a2a2e', key: { colour: '#ffeeda', power: 1.5, from: [-1.5, 4.0, 2.5] }, rims: [{ colour: '#d8dce6', power: 0.9 }, { colour: '#c8c2b8', power: 0.7 }], fill: { sky: '#a8a8b0', ground: '#3a2e26', power: 0.5 }, floor: { colour: '#e8d8c0', shadow: 0.42, wash: 0.4 } },
+    last: { backdrop: '#12081c', key: { colour: '#fff4e6', power: 2.0, from: [2.2, 6.0, 2.0] }, rims: [{ colour: '#ff6ad0', power: 2.6 }, { colour: '#8f6aff', power: 2.2 }], fill: { sky: '#8a5ab8', ground: '#3a1430', power: 0.4 }, floor: { colour: '#ffd0f0', shadow: 0.5, wash: 0.65 } },
+  },
+  {
+    id: 'studio', name: 'The studio', line: 'A block of stone in a bare room with a tall north window. Each stage there is less stone and more figure, drawings and studies gather round it, and the room fills with light.', paint: 32, swatch: ['#f2e6d8', '#6a5a52'],
+    first: { backdrop: '#3a3835', key: { colour: '#e6eaf0', power: 1.4, from: [-2.4, 4.0, 2.0] }, rims: [{ colour: '#dfe4ec', power: 1.0 }, { colour: '#cfc6b8', power: 0.7 }], fill: { sky: '#b8bcc4', ground: '#4a4038', power: 0.5 }, floor: { colour: '#d8d4cc', shadow: 0.42, wash: 0.4 } },
+    last: { backdrop: '#6e6a64', key: { colour: '#fffaf0', power: 2.0, from: [-2.4, 4.5, 2.4] }, rims: [{ colour: '#fff4e0', power: 1.8 }, { colour: '#e9dcc8', power: 1.4 }], fill: { sky: '#e6e8ec', ground: '#6a5a4a', power: 0.7 }, floor: { colour: '#fff2dc', shadow: 0.5, wash: 0.5 } },
+  },
+  {
+    id: 'roofgarden', name: 'The roof garden', line: 'A garden on a roof before it is light, with one lantern. Colour comes into the sky, the sun comes up over the town, and by the last stage it is full morning.', paint: 33, swatch: ['#ffd9a0', '#6ab8e8'],
+    first: { backdrop: '#0c1224', key: { colour: '#cfdcff', power: 1.2, from: [-1.0, 4.0, 3.0] }, rims: [{ colour: '#8fb0ff', power: 1.2 }, { colour: '#ffb07a', power: 0.7 }], fill: { sky: '#6a7ab8', ground: '#1c2030', power: 0.4 }, floor: { colour: '#9ab0e8', shadow: 0.4, wash: 0.4 } },
+    last: { backdrop: '#7fb0d8', key: { colour: '#fff4dc', power: 2.1, from: [0.8, 3.0, -1.0] }, rims: [{ colour: '#ffd9a0', power: 2.2 }, { colour: '#bfe0ff', power: 1.4 }], fill: { sky: '#cfe6ff', ground: '#6a5a4a', power: 0.7 }, floor: { colour: '#ffe6b8', shadow: 0.5, wash: 0.5 } },
+  },
+  {
+    id: 'skyline', name: 'The skyline', line: 'One flat roof with a bar, before sunrise. A plank to the next roof and a ladder up from it, a water tower and washing on a line, and at the last bulbs strung from roof to roof and the sun on the edge of the city.', paint: 34, swatch: ['#ff9a5a', '#2a3a5a'],
+    first: { backdrop: '#070a16', key: { colour: '#c8d4ff', power: 1.2, from: [-1.2, 4.0, 3.0] }, rims: [{ colour: '#ff8a4a', power: 1.2 }, { colour: '#6f8cff', power: 1.1 }], fill: { sky: '#4a5a98', ground: '#161a2a', power: 0.4 }, floor: { colour: '#8a9ad8', shadow: 0.42, wash: 0.4 } },
+    last: { backdrop: '#1a1c38', key: { colour: '#ffe2c4', power: 1.9, from: [1.0, 3.0, 2.6] }, rims: [{ colour: '#ff9a5a', power: 2.8 }, { colour: '#ffb86a', power: 1.8 }], fill: { sky: '#7a7ac0', ground: '#4a2a1c', power: 0.5 }, floor: { colour: '#ffb07a', shadow: 0.48, wash: 0.6 } },
   },
 ]
 export const SKETCH_PLACES: SceneDef[] = SKETCHED.flatMap((p) => Array.from({ length: SKETCH_STAGES }, (_, n) => ({

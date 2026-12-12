@@ -34,7 +34,7 @@ const LEVELS = [0.3, 0.4, 0.5, 0.62]
 const TRAINS = ['freestanding-hs', 'l-sit', 'pull-up', 'squat']
 
 /**
- * The universe lab: the owner's alone (the third brief of the Master Pack, 2026-12-08). Six universes sketched far
+ * The universe lab: the owner's alone (the third brief of the Master Pack, 2026-12-08). Thirteen universes sketched far
  * enough to be judged, and the four that exist beside them: a character in its place, its Aura, what it wears, the
  * skill tree as that universe's world, its words. A journey of four stages shows how a universe changes as an
  * athlete progresses, and its parts can be taken from different universes to see how they combine.
@@ -320,7 +320,7 @@ export default function UniverseLab() {
                 <button role="tab" aria-selected={id === x.id} data-universe={x.id} onClick={() => choose(x.id)} className={cx('pressable rounded-full border px-3 py-1.5 text-[12px] font-medium backdrop-blur-md', id === x.id ? 'border-white bg-white text-black' : 'border-white/20 bg-black/35 text-white/85')}>{x.name.replace('The ', '')}</button>
               </span>
             ))}
-            <button onClick={() => pick(() => setIdeas(true))} data-ideas className="pressable ml-1 flex shrink-0 items-center gap-1.5 rounded-full border border-dashed border-white/35 bg-black/35 px-3 py-1.5 text-[12px] font-medium text-white/85 backdrop-blur-md"><Lightbulb size={13} />{IDEAS.length} more ideas</button>
+            <button onClick={() => pick(() => setIdeas(true))} data-ideas className="pressable ml-1 flex shrink-0 items-center gap-1.5 rounded-full border border-dashed border-white/35 bg-black/35 px-3 py-1.5 text-[12px] font-medium text-white/85 backdrop-blur-md"><Lightbulb size={13} />{IDEAS.length} more {IDEAS.length === 1 ? 'idea' : 'ideas'}</button>
           </div>
         </div>
 
@@ -385,8 +385,8 @@ export default function UniverseLab() {
         </div>
       </Sheet>
 
-      <Sheet open={ideas} onClose={() => setIdeas(false)} eyebrow="Words only · nothing built" title={`${IDEAS.length} more ideas`}>
-        <p className="text-[13px] leading-relaxed text-ink-2">Reasons for training that no universe is made around yet. Touch one to read it; tell me which to sketch.</p>
+      <Sheet open={ideas} onClose={() => setIdeas(false)} eyebrow="Words only · nothing built" title={`${IDEAS.length} more ${IDEAS.length === 1 ? 'idea' : 'ideas'}`}>
+        <p className="text-[13px] leading-relaxed text-ink-2">{IDEAS.length === 1 ? 'A reason for training that no universe is made around yet. Touch it to read it; tell me if it should be sketched.' : 'Reasons for training that no universe is made around yet. Touch one to read it; tell me which to sketch.'}</p>
         <div className="mt-4 flex flex-col gap-2" data-idea-list>
           {IDEAS.map((x) => {
             const on = idea === x.id

@@ -95,6 +95,13 @@ export const STYLES: Record<UniverseId, CharacterStyle> = {
       flow: { cloth: '#16343c', roughness: 0.34, metalness: 0.18, rim: 0.5, rimColour: '#9ff0e6' },
       // Porcelain by moonlight: pale, soft, hardly any shine, a cool edge.
       stillness: { cloth: '#23264a', roughness: 0.7, metalness: 0.04, rim: 0.34, rimColour: '#cfd6ff' },
+      circle: { cloth: '#3a2430', roughness: 0.62, metalness: 0.06, rim: 0.5, rimColour: '#ffb86a' },
+      arena: { cloth: '#1a1418', roughness: 0.36, metalness: 0.3, rim: 0.62, rimColour: '#ff6a5a' },
+      playground: { cloth: '#234a86', roughness: 0.58, metalness: 0.04, rim: 0.46, rimColour: '#ffd95a' },
+      stage: { cloth: '#2a1040', roughness: 0.4, metalness: 0.26, rim: 0.6, rimColour: '#ff7ad8' },
+      atelier: { cloth: '#cfc5b6', roughness: 0.74, metalness: 0.02, rim: 0.4, rimColour: '#fff2dc' },
+      daybreak: { cloth: '#4f86b8', roughness: 0.6, metalness: 0.04, rim: 0.5, rimColour: '#ffd0a8' },
+      rooftops: { cloth: '#1c2c4a', roughness: 0.5, metalness: 0.12, rim: 0.6, rimColour: '#ff9a5a' },
     },
   },
   // Storm dark, lit from behind by fire: flat colour, a warm shade and black in the deepest shadow.

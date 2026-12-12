@@ -91,6 +91,25 @@ export const worldById = Object.fromEntries(WORLDS.map((w) => [w.id, w])) as Rec
  */
 export const stillOf = (id: string, character: 'male' | 'female') => `${import.meta.env.BASE_URL}research/${id}-${character}.jpg`
 
+/**
+ * The worlds in the order one participant is shown them: different for each, the same every time for the same one.
+ * Whatever stands first is chosen more often, so nothing stands first for everyone.
+ */
+export function shuffled(seed: string): LabUniverse[] {
+  let h = 2166136261
+  for (let i = 0; i < seed.length; i++) h = Math.imul(h ^ seed.charCodeAt(i), 16777619)
+  const next = () => {
+    h = Math.imul(h ^ (h >>> 15), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); h ^= h >>> 16
+    return (h >>> 0) / 4294967296
+  }
+  const out = [...WORLDS]
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(next() * (i + 1))
+    ;[out[i], out[j]] = [out[j], out[i]]
+  }
+  return out
+}
+
 /** The steps someone actually meets: with nothing chosen there is nothing to go into, rank or combine. */
 export function pathOf(picked: string[]): Step[] {
   return STEPS.filter((s) => {
