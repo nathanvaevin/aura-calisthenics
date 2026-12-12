@@ -98,7 +98,7 @@ const EARLY = '00000000-0000-0000-0000-0000000000e1'
 const CHOSE = '00000000-0000-0000-0000-0000000000e2'
 console.log('Applying schema')
 await db.exec(PRELUDE)
-for (const file of ['0001_core.sql', '0002_storage.sql', '0003_evidence_observed.sql', '0004_assessments.sql', '0005_places.sql', '0006_live.sql', '0007_coach_access.sql', '0008_course_weeks_and_station_mode.sql', '0009_visual_content.sql', '0010_start_over.sql', '0011_personal_style.sql', '0012_ratings_open.sql', '0013_more_themes.sql', '0014_coach_sees_training.sql', '0015_block_name_and_unit.sql', '0016_block_complete.sql', '0017_course_link_switch.sql', '0018_winter.sql', '0019_personal_course.sql', '0020_research.sql']) {
+for (const file of ['0001_core.sql', '0002_storage.sql', '0003_evidence_observed.sql', '0004_assessments.sql', '0005_places.sql', '0006_live.sql', '0007_coach_access.sql', '0008_course_weeks_and_station_mode.sql', '0009_visual_content.sql', '0010_start_over.sql', '0011_personal_style.sql', '0012_ratings_open.sql', '0013_more_themes.sql', '0014_coach_sees_training.sql', '0015_block_name_and_unit.sql', '0016_block_complete.sql', '0017_course_link_switch.sql', '0018_winter.sql', '0019_personal_course.sql', '0020_research.sql', '0021_hub.sql']) {
   // Two athletes from before ratings were opened: one who never chose, one who chose to keep them.
   if (file === '0012_ratings_open.sql') await db.exec(`insert into auth.users (id) values ('${EARLY}'), ('${CHOSE}'); insert into public.athlete_identity (athlete_id) values ('${EARLY}'); insert into public.athlete_identity (athlete_id, sharing_at) values ('${CHOSE}', now());`)
   await db.exec(read(`../supabase/migrations/${file}`))
@@ -642,6 +642,49 @@ try {
   await as(null, 'anon', () => db.exec(call('research_withdraw', JSON.stringify({ id: R1, key: RK }))))
   ;(await count(`select 1 from public.research_responses`)) === 0 && (await count(`select 1 from public.research_contacts`)) === 0 ? ok('the participant takes their answers back, and their contact goes with them') : bad('research', 'withdrawing left something behind')
 } catch (e) { bad('research_withdraw', (e as Error).message) }
+
+// ── The Management & Intelligence Hub: the owner's own records, and counts of the platform (0021) ──
+console.log('\nThe hub')
+await db.exec(read('../supabase/migrations/0021_hub.sql'))
+ok('0021 applies a second time')
+const H1 = '00000000-0000-0000-0000-0000000000e1', H2 = '00000000-0000-0000-0000-0000000000e2', HL = '00000000-0000-0000-0000-0000000000e3', HE = '00000000-0000-0000-0000-0000000000e4'
+await expectOk('the admin makes a project', ADM, `insert into public.hub_items (id, kind, title, status, data) values ('${H1}', 'project', 'A reminder before each session', 'idea', '{"objective":"More athletes come back"}');`)
+await expectOk('…and a task that belongs to it', ADM, `insert into public.hub_items (id, kind, title, status, parent_id) values ('${H2}', 'task', 'Write the reminder', 'todo', '${H1}');`)
+;(await count(`select 1 from public.hub_items where id = '${H1}' and owner_id = '${ADM}'`)) === 1 ? ok('a record belongs to whoever made it') : bad('hub', 'the owner was not set')
+await expectOk('the admin changes its status', ADM, `update public.hub_items set status = 'planned', updated_at = now() where id = '${H1}';`)
+await expectOk('…links two records', ADM, `insert into public.hub_links (id, from_id, to_id) values ('${HL}', '${H1}', '${H2}');`)
+await expectOk('…and adds to the history', ADM, `insert into public.hub_events (id, item_id, type, text) values ('${HE}', '${H1}', 'status', 'Idea → Planned');`)
+await expectCount('the admin reads their records', ADM, `select 1 from public.hub_items`, 2)
+await expectCount('an athlete sees none of them', A, `select 1 from public.hub_items`, 0)
+await expectCount('a coach sees none of them', C, `select 1 from public.hub_items`, 0)
+await expectCount('…nor the history', C, `select 1 from public.hub_events`, 0)
+await expectDenied('a visitor cannot read them', null, `select 1 from public.hub_items`, 'anon')
+await expectDenied('an athlete cannot make a record', A, `insert into public.hub_items (id, kind, title, status) values (gen_random_uuid(), 'project', 'x', 'idea');`)
+await expectDenied('a coach cannot make a record', C, `insert into public.hub_items (id, kind, title, status) values (gen_random_uuid(), 'project', 'x', 'idea');`)
+await expectDenied('the admin cannot make a record in someone else’s name', ADM, `insert into public.hub_items (id, owner_id, kind, title, status) values (gen_random_uuid(), '${A}', 'project', 'x', 'idea');`)
+await as(A, 'authenticated', () => db.exec(`update public.hub_items set title = 'changed' where id = '${H1}';`)).catch(() => undefined)
+;(await count(`select 1 from public.hub_items where id = '${H1}' and title = 'A reminder before each session'`)) === 1 ? ok('an athlete cannot change a record') : bad('hub', 'an athlete changed a record')
+await expectDenied('a record is never deleted, also not by the admin', ADM, `delete from public.hub_items where id = '${H2}';`)
+await expectDenied('history cannot be rewritten', ADM, `update public.hub_events set text = 'other' where id = '${HE}';`)
+await expectDenied('…or deleted', ADM, `delete from public.hub_events where id = '${HE}';`)
+await expectOk('a link can be taken away', ADM, `delete from public.hub_links where id = '${HL}';`)
+try {
+  const p = (await as(ADM, 'authenticated', () => db.query<{ hub_platform: { accounts: number; by_week: unknown[]; enrolled: number } }>(`select public.hub_platform();`))).rows[0].hub_platform
+  const accounts = await count(`select 1 from public.profiles`)
+  p.accounts === accounts && Array.isArray(p.by_week) && typeof p.enrolled === 'number' ? ok(`the admin is told the platform in counts (${p.accounts} accounts)`) : bad('hub_platform', JSON.stringify(p).slice(0, 200))
+  ;/name|email|handle/.test(JSON.stringify(p)) ? bad('hub_platform', 'it gives more than counts') : ok('…counts only: no name in it')
+} catch (e) { bad('hub_platform', (e as Error).message) }
+await expectDenied('an athlete is not told the platform', A, `select public.hub_platform();`)
+await expectDenied('a coach is not told the platform', C, `select public.hub_platform();`)
+await expectDenied('a visitor is not told the platform', null, `select public.hub_platform();`, 'anon')
+;(await count(`select 1 from information_schema.columns where table_schema = 'public' and table_name in ('evidence', 'profiles', 'workout_logs', 'course_enrollments') and column_name like 'hub%'`)) === 0 ? ok('nothing of the hub is written into a training record') : bad('hub', 'a training table has a hub column')
+// The documented queries (supabase/queries/hub.sql) are real SQL against this schema.
+{
+  const queries = read('../supabase/queries/hub.sql').split(/\n(?=-- \d+\. )/).slice(1).map((b) => b.split('\n').filter((l) => !l.startsWith('--')).join('\n').trim())
+  let ran = 0
+  for (const [i, q] of queries.entries()) { try { await db.query(q); ran++ } catch (e) { bad(`query ${i + 1} of hub.sql`, (e as Error).message) } }
+  ran === queries.length && ran >= 10 ? ok(`the ${ran} documented queries run`) : bad('hub.sql', `${ran} of ${queries.length} ran`)
+}
 
 console.log(`\n${passed} passed, ${failed} failed`)
 await db.close()

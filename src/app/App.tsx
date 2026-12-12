@@ -46,8 +46,8 @@ const LabTry = lazy(() => import('@/features/world/LabWorld').then((m) => ({ def
 const UniverseLab = lazy(() => import('@/features/lab/UniverseLab'))
 // The research experience (VISUALS.md §18): opened by a link, with or without an account. What the owner alone sees of it.
 const Why = lazy(() => import('@/features/research/Why'))
-const Responses = lazy(() => import('@/features/research/Responses'))
 const Known = lazy(() => import('@/features/lab/KnownPage'))
+const Hub = lazy(() => import('@/features/hub/Hub'))
 
 function ScrollReset() {
   const { pathname } = useLocation()
@@ -100,7 +100,7 @@ export function App() {
   // An official assessment looks and reads the same for everyone: the original Aura, whatever the athlete chose.
   // Its last screen is the athlete's own again: the assessment is over, and it hands them back.
   const research = /^\/why\/?$/.test(location.pathname)
-  const official = (location.pathname.startsWith('/assess/') && !location.pathname.endsWith('/done')) || !!readLink(location.hash) || research
+  const official = (location.pathname.startsWith('/assess/') && !location.pathname.endsWith('/done')) || !!readLink(location.hash) || research || location.pathname.startsWith('/hub')
   const theme = official ? STANDARD_THEME : own
 
   // Painted again on every page: a screen that showed another theme (Personalize, while one is looked at) puts its own
@@ -182,8 +182,10 @@ export function App() {
           <Route path="/lab/world" element={<Suspense fallback={null}><LabWorld /></Suspense>} />
           <Route path="/lab/try/:skillId" element={<Suspense fallback={null}><LabTry /></Suspense>} />
           <Route path="/lab/universes" element={<Suspense fallback={null}><UniverseLab /></Suspense>} />
-          <Route path="/lab/research" element={<Suspense fallback={null}><Responses /></Suspense>} />
+          <Route path="/lab/research" element={<Navigate to="/hub/research/why-1" replace />} />
           <Route path="/lab/known" element={<Suspense fallback={null}><Known /></Suspense>} />
+          {/* The owner's Management & Intelligence Hub: for an admin only (it sends anyone else home). */}
+          <Route path="/hub/*" element={<Suspense fallback={null}><Hub /></Suspense>} />
           <Route path="/assess/:sessionId" element={<AssessHub />} />
           <Route path="/assess/:sessionId/station/:station" element={<StationRunner />} />
           <Route path="/assess/:sessionId/reveal" element={<Reveal />} />

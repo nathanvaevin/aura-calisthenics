@@ -1122,3 +1122,8 @@
 @media (prefers-reduced-motion: reduce) {
   .landing-halo { animation-duration: 4s; }
 }
+
+/* The Management hub: a column is as wide as its screen, never as wide as the longest line in it. */
+[data-hub] .grid > * {
+  min-width: 0;
+}

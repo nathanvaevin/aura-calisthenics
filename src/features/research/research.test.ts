@@ -3,7 +3,7 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { begin, rowOf, type Session } from './session'
 import { CONSENT, CONSENT_VERSION, STEPS, STUDY, WORLDS, answered, pathOf, rankingOf, shuffled, stepById } from './study'
-import { inWords } from './Responses'
+import { inWords } from './stored'
 import { KNOWN, LIMITS } from '@/features/lab/known'
 
 const root = resolve(__dirname, '../../..')

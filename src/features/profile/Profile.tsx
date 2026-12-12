@@ -271,12 +271,22 @@ export function Profile() {
           )}
 
           {/* What is being worked out, for the owner alone: the universes, the research, and what is known. */}
+          {/* The owner's Management & Intelligence Hub: athletes, research, projects, the week. */}
+          {admin && (
+            <button onClick={() => navigate('/hub')} data-owner-hub className="card pressable flex w-full items-center justify-between gap-4 p-4 text-left">
+              <span>
+                <span className="block text-[15px] font-medium">Management hub</span>
+                <span className="mt-0.5 block text-[12.5px] text-ink-3">Athletes, research, projects and the week, in one place</span>
+              </span>
+              <span className="flex shrink-0 items-center gap-2"><span className="font-mono text-[10px] tracking-[0.12em] text-ink-3 uppercase">Only you</span><ChevronRight size={16} className="text-ink-3" /></span>
+            </button>
+          )}
           {admin && (
             <div className="card overflow-hidden" data-owner-lab>
               <div className="flex items-center justify-between px-4 pt-3.5 pb-1"><span className="text-[15px] font-medium">Lab</span><span className="font-mono text-[10px] tracking-[0.12em] text-ink-3 uppercase">Only you</span></div>
               {([
                 ['/lab/universes', 'Universe lab', 'The universes being sketched, beside the ones athletes have'],
-                ['/lab/research', 'The Why Behind Movement', 'The research link, who has finished, and each response'],
+                ['/hub/research/why-1', 'The Why Behind Movement', 'The research link, who has finished, and each response'],
                 ['/lab/known', 'Why people train', 'What published research says, with its sources'],
               ] as const).map(([to, name, line]) => (
                 <button key={to} onClick={() => navigate(to)} data-lab-link={to} className="pressable flex w-full items-center justify-between gap-4 border-t border-line/60 px-4 py-3 text-left first:border-t-0">
